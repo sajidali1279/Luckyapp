@@ -26,6 +26,12 @@ export function categoryEnabled(store: { enabledCategories?: string[] | null }, 
   return cats.length === 0 || cats.includes(category);
 }
 
+/** Register-style typing (the owner, 2026-11-29): the last two digits are the cents, no dot needed. 2 9 9 gives 2.99; at most 4 digits ($99.99). */
+export function priceTyped(typed: string): string {
+  const digits = typed.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 4);
+  return digits === '' ? '' : (Number(digits) / 100).toFixed(2);
+}
+
 /** A saved price as the box shows it ('' when never set). */
 export function priceText(v: number | null | undefined): string {
   return v != null && v > 0 ? v.toFixed(2) : '';

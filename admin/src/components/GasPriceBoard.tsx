@@ -9,7 +9,7 @@ import { Users } from 'lucide-react';
 import { storesApi } from '../services/api';
 import { failureMessage } from '../lib/apiError';
 import { C, FONT, INPUT, RADIUS, TEXT_MUTED } from '../lib/theme';
-import { priceAge, priceProblem, categoryEnabled, priceText } from '../lib/gasPrice';
+import { priceAge, priceProblem, categoryEnabled, priceText, priceTyped } from '../lib/gasPrice';
 import { Button, Card, Badge, Notice, EmptyState } from './kit';
 import ConfirmModal from './ConfirmModal';
 import Modal from './Modal';
@@ -27,7 +27,7 @@ const LABEL: Record<Kind, string> = { gas: 'Regular', diesel: 'Diesel' };
 const savedOf = (s: GasStore, k: Kind) => (k === 'gas' ? s.gasPricePerGallon : s.dieselPricePerGallon);
 const atOf = (s: GasStore, k: Kind) => (k === 'gas' ? s.gasPriceUpdatedAt : s.dieselPriceUpdatedAt);
 const sells = (s: GasStore, k: Kind) => categoryEnabled(s, k === 'gas' ? 'GAS' : 'DIESEL');
-const clean = (v: string) => v.replace(/[^0-9.]/g, '');
+const clean = priceTyped;
 
 /** The price every store in the list shares, or '' when they differ (or none has one). */
 function common(stores: GasStore[], k: Kind): string {
@@ -132,7 +132,7 @@ export default function GasPriceBoard({ stores }: { stores: GasStore[] }) {
   const changedCount = changes.length;
 
   const priceCell = (value: string, onChange: (v: string) => void, label: string, changed: boolean, disabled = false) => (
-    <input aria-label={label} style={{ ...st.input, ...(changed ? st.inputChanged : {}) }} type="text" inputMode="decimal" maxLength={6}
+    <input aria-label={label} style={{ ...st.input, ...(changed ? st.inputChanged : {}) }} type="text" inputMode="numeric" maxLength={6}
       placeholder={disabled ? 'not sold' : '0.00'} disabled={disabled} value={disabled ? '' : value} onChange={(e) => onChange(clean(e.target.value))} />
   );
   const ageLine = (s: GasStore, k: Kind) => {

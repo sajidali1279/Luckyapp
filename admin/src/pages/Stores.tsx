@@ -16,7 +16,7 @@ import { useSingleFlight } from '../hooks/useSingleFlight';
 import { Page, PageHeader, HeaderStat, Button, MenuButton, Tabs, Chip, Badge, Card, EmptyState } from '../components/kit';
 import SidePanel from '../components/SidePanel';
 import GasPriceBoard from '../components/GasPriceBoard';
-import { priceAge, priceProblem, categoryEnabled, priceText } from '../lib/gasPrice';
+import { priceAge, priceProblem, categoryEnabled, priceText, priceTyped } from '../lib/gasPrice';
 import { C, FONT, INPUT } from '../lib/theme';
 import { Clock, Printer, Tags, KeyRound, Power, MoreHorizontal, ChevronRight, Search } from 'lucide-react';
 import { Plus } from 'lucide-react';
@@ -904,11 +904,11 @@ export default function Stores() {
                           id={`${kind}-${store.id}`}
                           style={s.gasInput}
                           type="text"
-                          inputMode="decimal"
+                          inputMode="numeric"
                           maxLength={6}
                           placeholder="0.00"
                           value={getGasForm(store)[kind]}
-                          onChange={(e) => setGasField(store.id, kind, e.target.value.replace(/[^0-9.]/g, ''))}
+                          onChange={(e) => setGasField(store.id, kind, priceTyped(e.target.value))}
                         />
                         <span style={{ ...s.gasAge, ...(age.stale ? s.gasAgeStale : {}) }}>{age.text === 'never set' ? 'Never set' : `Updated ${age.text}`}</span>
                         {!enabled && (
