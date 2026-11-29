@@ -180,7 +180,7 @@ export async function checkGasAlerts(storeId: string, prices: { GAS?: number | n
       const claimed = await prisma.gasAlert.updateMany({ where: { id: a.id, OR: [{ lastSentAt: null }, { lastSentAt: { lt: new Date(now.getTime() - DAY) } }] }, data: { lastSentAt: now } });
       if (claimed.count === 0) continue;   // another copy of the server already told them
       const label = fuel === 'GAS' ? 'Regular' : 'Diesel';
-      const money = `$${price.toFixed(3).replace(/0$/, '')}`;
+      const money = `$${price.toFixed(2)}`;
       await sendPushToUser(u.id, u.language === 'es' ? '⛽ ¡Bajó el precio!' : '⛽ Price alert', u.language === 'es' ? `${label} está en ${money} en ${store?.name ?? 'tu tienda'}.` : `${label} is ${money} at ${store?.name ?? 'your store'}.`, 'OFFER', '/(customer)/home');
       sent++;
     }

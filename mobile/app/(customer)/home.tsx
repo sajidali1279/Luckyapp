@@ -1390,7 +1390,7 @@ function CustomerHomeScreen() {
                             <Text style={gp.priceLabel}>{t('customerHome.gas')}</Text>
                           </View>
                           <Text style={gp.priceVal} adjustsFontSizeToFit numberOfLines={1}>
-                            ${Number(store.gasPricePerGallon).toFixed(3)}<Text style={gp.priceUnit}> /gal</Text>
+                            ${Number(store.gasPricePerGallon).toFixed(2)}<Text style={gp.priceUnit}> /gal</Text>
                           </Text>
                         </View>
                       )}
@@ -1401,7 +1401,7 @@ function CustomerHomeScreen() {
                             <Text style={gp.priceLabel}>{t('customerHome.diesel')}</Text>
                           </View>
                           <Text style={gp.priceVal} adjustsFontSizeToFit numberOfLines={1}>
-                            ${Number(store.dieselPricePerGallon).toFixed(3)}<Text style={gp.priceUnit}> /gal</Text>
+                            ${Number(store.dieselPricePerGallon).toFixed(2)}<Text style={gp.priceUnit}> /gal</Text>
                           </Text>
                         </View>
                       )}

@@ -99,8 +99,8 @@ function ReportCard({ report, showStore, storeMap }: { report: DailyReport; show
           <div style={s.section}>
             <div style={s.sectionLabel}>Today's prices</div>
             <div style={s.dataGrid}>
-              <DataCell label="Gas ($/gal)" value={report.gasPrice != null ? `$${report.gasPrice.toFixed(3)}` : null} />
-              <DataCell label="Diesel ($/gal)" value={report.dieselPrice != null ? `$${report.dieselPrice.toFixed(3)}` : null} />
+              <DataCell label="Gas ($/gal)" value={report.gasPrice != null ? `$${report.gasPrice.toFixed(2)}` : null} />
+              <DataCell label="Diesel ($/gal)" value={report.dieselPrice != null ? `$${report.dieselPrice.toFixed(2)}` : null} />
             </div>
           </div>
 

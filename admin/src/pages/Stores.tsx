@@ -316,8 +316,8 @@ export default function Stores() {
 
   function getGasForm(store: Store) {
     return gasForms[store.id] ?? {
-      gas:    store.gasPricePerGallon    != null && store.gasPricePerGallon    > 0 ? store.gasPricePerGallon.toFixed(3)    : '',
-      diesel: store.dieselPricePerGallon != null && store.dieselPricePerGallon > 0 ? store.dieselPricePerGallon.toFixed(3) : '',
+      gas:    store.gasPricePerGallon    != null && store.gasPricePerGallon    > 0 ? store.gasPricePerGallon.toFixed(2)    : '',
+      diesel: store.dieselPricePerGallon != null && store.dieselPricePerGallon > 0 ? store.dieselPricePerGallon.toFixed(2) : '',
     };
   }
 
@@ -344,11 +344,11 @@ export default function Stores() {
     const consider = (label: string, key: 'gasPricePerGallon' | 'dieselPricePerGallon', text: string, saved: number | null) => {
       if (text.trim() === '') return;
       const v = Number(text);
-      if (saved != null && Math.abs(saved - v) < 0.0005) return;
+      if (saved != null && Math.abs(saved - v) < 0.005) return;
       payload[key] = v;
-      const was = saved != null && saved > 0 ? `$${saved.toFixed(3)}` : 'not set';
+      const was = saved != null && saved > 0 ? `$${saved.toFixed(2)}` : 'not set';
       const pct = saved != null && saved > 0 ? Math.round(((v - saved) / saved) * 100) : null;
-      lines.push(`${label} from ${was} to $${v.toFixed(3)}${pct != null ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}`);
+      lines.push(`${label} from ${was} to $${v.toFixed(2)}${pct != null ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}`);
       if ((pct != null && Math.abs(pct) > 15) || v < 1) risky = true;
     };
     consider('Gas', 'gasPricePerGallon', gf.gas, store.gasPricePerGallon);
@@ -360,8 +360,8 @@ export default function Stores() {
 
   function gasFormDirty(store: Store) {
     const gf = getGasForm(store);
-    const origGas    = store.gasPricePerGallon    != null && store.gasPricePerGallon    > 0 ? store.gasPricePerGallon.toFixed(3)    : '';
-    const origDiesel = store.dieselPricePerGallon != null && store.dieselPricePerGallon > 0 ? store.dieselPricePerGallon.toFixed(3) : '';
+    const origGas    = store.gasPricePerGallon    != null && store.gasPricePerGallon    > 0 ? store.gasPricePerGallon.toFixed(2)    : '';
+    const origDiesel = store.dieselPricePerGallon != null && store.dieselPricePerGallon > 0 ? store.dieselPricePerGallon.toFixed(2) : '';
     return gf.gas !== origGas || gf.diesel !== origDiesel;
   }
 
@@ -906,7 +906,7 @@ export default function Stores() {
                           type="text"
                           inputMode="decimal"
                           maxLength={6}
-                          placeholder="0.000"
+                          placeholder="0.00"
                           value={getGasForm(store)[kind]}
                           onChange={(e) => setGasField(store.id, kind, e.target.value.replace(/[^0-9.]/g, ''))}
                         />

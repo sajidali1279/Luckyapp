@@ -152,10 +152,10 @@ function ReportCard({ report }: { report: DailyReport }) {
       {/* Quick summary - always visible */}
       <View style={rc.pills}>
         {report.gasPrice != null && (
-          <View style={rc.pill}><Text style={rc.pillText}>⛽ ${report.gasPrice.toFixed(3)}</Text></View>
+          <View style={rc.pill}><Text style={rc.pillText}>⛽ ${report.gasPrice.toFixed(2)}</Text></View>
         )}
         {report.dieselPrice != null && (
-          <View style={rc.pill}><Text style={rc.pillText}>🚛 ${report.dieselPrice.toFixed(3)}</Text></View>
+          <View style={rc.pill}><Text style={rc.pillText}>🚛 ${report.dieselPrice.toFixed(2)}</Text></View>
         )}
         {report.cigsCount != null && (
           <View style={rc.pill}><Text style={rc.pillText}>🚬 {report.cigsCount}</Text></View>
@@ -169,8 +169,8 @@ function ReportCard({ report }: { report: DailyReport }) {
           {(report.gasPrice != null || report.dieselPrice != null) && (
             <>
               <Text style={rc.sectionLabel}>{t('employeeDailyReport.todaysPrices')}</Text>
-              {report.gasPrice != null && <Text style={rc.detail}>{t('employeeDailyReport.gasLine', { price: report.gasPrice.toFixed(3) })}</Text>}
-              {report.dieselPrice != null && <Text style={rc.detail}>{t('employeeDailyReport.dieselLine', { price: report.dieselPrice.toFixed(3) })}</Text>}
+              {report.gasPrice != null && <Text style={rc.detail}>{t('employeeDailyReport.gasLine', { price: report.gasPrice.toFixed(2) })}</Text>}
+              {report.dieselPrice != null && <Text style={rc.detail}>{t('employeeDailyReport.dieselLine', { price: report.dieselPrice.toFixed(2) })}</Text>}
             </>
           )}
           {/* Inventory */}
@@ -226,8 +226,8 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
 
   const selectedStore = stores.find(s => s.id === selectedStoreId) ?? stores[0];
 
-  const [gasPrice,       setGasPrice]       = useState(selectedStore?.gasPricePerGallon != null ? selectedStore.gasPricePerGallon.toFixed(3) : '');
-  const [dieselPrice,    setDieselPrice]    = useState(selectedStore?.dieselPricePerGallon != null ? selectedStore.dieselPricePerGallon.toFixed(3) : '');
+  const [gasPrice,       setGasPrice]       = useState(selectedStore?.gasPricePerGallon != null ? selectedStore.gasPricePerGallon.toFixed(2) : '');
+  const [dieselPrice,    setDieselPrice]    = useState(selectedStore?.dieselPricePerGallon != null ? selectedStore.dieselPricePerGallon.toFixed(2) : '');
   const [regGasGal,      setRegGasGal]      = useState('');
   const [midGradeGasGal, setMidGradeGasGal] = useState('');
   const [premiumGasGal,  setPremiumGasGal]  = useState('');
@@ -237,8 +237,8 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
   const [submitting,     setSubmitting]     = useState(false);
 
   function resetForm() {
-    setGasPrice(selectedStore?.gasPricePerGallon != null ? selectedStore.gasPricePerGallon.toFixed(3) : '');
-    setDieselPrice(selectedStore?.dieselPricePerGallon != null ? selectedStore.dieselPricePerGallon.toFixed(3) : '');
+    setGasPrice(selectedStore?.gasPricePerGallon != null ? selectedStore.gasPricePerGallon.toFixed(2) : '');
+    setDieselPrice(selectedStore?.dieselPricePerGallon != null ? selectedStore.dieselPricePerGallon.toFixed(2) : '');
     setRegGasGal(''); setMidGradeGasGal(''); setPremiumGasGal('');
     setCigsCount(''); setNotes(''); setImageUri(null);
   }
@@ -346,8 +346,8 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
                       style={[fs.storeOption, store.id === selectedStoreId && fs.storeOptionSelected]}
                       onPress={() => {
                         setSelectedStoreId(store.id);
-                        setGasPrice(store.gasPricePerGallon != null ? store.gasPricePerGallon.toFixed(3) : '');
-                        setDieselPrice(store.dieselPricePerGallon != null ? store.dieselPricePerGallon.toFixed(3) : '');
+                        setGasPrice(store.gasPricePerGallon != null ? store.gasPricePerGallon.toFixed(2) : '');
+                        setDieselPrice(store.dieselPricePerGallon != null ? store.dieselPricePerGallon.toFixed(2) : '');
                         setShowStorePicker(false);
                       }}
                       activeOpacity={0.75}
@@ -387,7 +387,7 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
                   style={fs.input}
                   value={gasPrice}
                   onChangeText={setGasPrice}
-                  placeholder="0.000"
+                  placeholder="0.00"
                   placeholderTextColor="#94A3B8"
                   keyboardType="decimal-pad"
                   returnKeyType="done"
@@ -400,7 +400,7 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
                   style={fs.input}
                   value={dieselPrice}
                   onChangeText={setDieselPrice}
-                  placeholder="0.000"
+                  placeholder="0.00"
                   placeholderTextColor="#94A3B8"
                   keyboardType="decimal-pad"
                   returnKeyType="done"

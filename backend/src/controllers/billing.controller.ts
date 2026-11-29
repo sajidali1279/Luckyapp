@@ -2396,7 +2396,9 @@ const gasPrice = (what: string) =>
   z.number({ message: `The ${what} price must be a number.` })
     .min(GAS_PRICE_MIN, `The ${what} price must be at least $${GAS_PRICE_MIN.toFixed(2)} a gallon.`)
     .max(GAS_PRICE_MAX, `The ${what} price can be at most $${GAS_PRICE_MAX.toFixed(2)} a gallon.`)
-    .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, `The ${what} price has at most three decimals, such as 3.199.`);
+    .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, `The ${what} price has at most two decimals, such as 3.19.`)
+    // Prices are dollars and cents (the owner, 2026-11-29). Older apps may still send 3.199: it is saved rounded to 3.20.
+    .transform((v) => Math.round(v * 100) / 100);
 
 const gasPriceSchema = z.object({
   gasPricePerGallon:    gasPrice('gas').optional(),
@@ -2433,13 +2435,13 @@ export async function updateGasPrices(req: AuthRequest, res: Response) {
   const log: string[] = [];
   if (gasPricePerGallon !== undefined && gasPricePerGallon !== before.gasPricePerGallon) {
     updateData.gasPricePerGallon = gasPricePerGallon; updateData.gasPriceUpdatedAt = now;
-    parts.push(`Gas $${gasPricePerGallon.toFixed(3)}/gal`);
-    log.push(`gas ${before.gasPricePerGallon != null ? `$${before.gasPricePerGallon.toFixed(3)}` : 'not set'} to $${gasPricePerGallon.toFixed(3)}`);
+    parts.push(`Gas $${gasPricePerGallon.toFixed(2)}/gal`);
+    log.push(`gas ${before.gasPricePerGallon != null ? `$${before.gasPricePerGallon.toFixed(2)}` : 'not set'} to $${gasPricePerGallon.toFixed(2)}`);
   }
   if (dieselPricePerGallon !== undefined && dieselPricePerGallon !== before.dieselPricePerGallon) {
     updateData.dieselPricePerGallon = dieselPricePerGallon; updateData.dieselPriceUpdatedAt = now;
-    parts.push(`Diesel $${dieselPricePerGallon.toFixed(3)}/gal`);
-    log.push(`diesel ${before.dieselPricePerGallon != null ? `$${before.dieselPricePerGallon.toFixed(3)}` : 'not set'} to $${dieselPricePerGallon.toFixed(3)}`);
+    parts.push(`Diesel $${dieselPricePerGallon.toFixed(2)}/gal`);
+    log.push(`diesel ${before.dieselPricePerGallon != null ? `$${before.dieselPricePerGallon.toFixed(2)}` : 'not set'} to $${dieselPricePerGallon.toFixed(2)}`);
   }
 
   if (parts.length === 0) {

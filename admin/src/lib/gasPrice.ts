@@ -13,7 +13,7 @@ export function priceAge(price: number | null, at: string | null): { text: strin
 export function priceProblem(label: string, text: string): string | null {
   const t = text.trim();
   if (t === '') return null;
-  if (!/^\d{1,2}(\.\d{1,3})?$/.test(t)) return `${label}: enter a price such as 3.499 (at most three decimals).`;
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(t)) return `${label}: enter a price such as 3.49 (dollars and cents).`;
   const v = Number(t);
   if (v < 0.5) return `${label}: the price must be at least $0.50.`;
   if (v > 20) return `${label}: the price can be at most $20.00.`;
@@ -28,5 +28,5 @@ export function categoryEnabled(store: { enabledCategories?: string[] | null }, 
 
 /** A saved price as the box shows it ('' when never set). */
 export function priceText(v: number | null | undefined): string {
-  return v != null && v > 0 ? v.toFixed(3) : '';
+  return v != null && v > 0 ? v.toFixed(2) : '';
 }

@@ -68,7 +68,7 @@ export default function GasPriceBoard({ stores }: { stores: GasStore[] }) {
     const t = finalText(s, k).trim();
     if (t === '' || priceProblem(LABEL[k], t)) return false;
     const saved = savedOf(s, k);
-    return saved == null || Math.abs(saved - Number(t)) >= 0.0005;
+    return saved == null || Math.abs(saved - Number(t)) >= 0.005;
   };
 
   const problems: string[] = [];
@@ -89,7 +89,7 @@ export default function GasPriceBoard({ stores }: { stores: GasStore[] }) {
       const saved = savedOf(s, k);
       payload[k === 'gas' ? 'gasPricePerGallon' : 'dieselPricePerGallon'] = v;
       const pct = saved != null && saved > 0 ? Math.round(((v - saved) / saved) * 100) : null;
-      lines.push(`${LABEL[k]} ${saved != null && saved > 0 ? `$${saved.toFixed(3)}` : 'not set'} to $${v.toFixed(3)}${pct != null && pct !== 0 ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}`);
+      lines.push(`${LABEL[k]} ${saved != null && saved > 0 ? `$${saved.toFixed(2)}` : 'not set'} to $${v.toFixed(2)}${pct != null && pct !== 0 ? ` (${pct > 0 ? '+' : ''}${pct}%)` : ''}`);
       if ((pct != null && Math.abs(pct) > 15) || v < 1) risky = true;
     });
     return lines.length ? [{ store: s, payload, lines, risky }] : [];
@@ -133,7 +133,7 @@ export default function GasPriceBoard({ stores }: { stores: GasStore[] }) {
 
   const priceCell = (value: string, onChange: (v: string) => void, label: string, changed: boolean, disabled = false) => (
     <input aria-label={label} style={{ ...st.input, ...(changed ? st.inputChanged : {}) }} type="text" inputMode="decimal" maxLength={6}
-      placeholder={disabled ? 'not sold' : '0.000'} disabled={disabled} value={disabled ? '' : value} onChange={(e) => onChange(clean(e.target.value))} />
+      placeholder={disabled ? 'not sold' : '0.00'} disabled={disabled} value={disabled ? '' : value} onChange={(e) => onChange(clean(e.target.value))} />
   );
   const ageLine = (s: GasStore, k: Kind) => {
     if (!sells(s, k)) return <span style={st.age}>not sold here</span>;
@@ -161,7 +161,7 @@ export default function GasPriceBoard({ stores }: { stores: GasStore[] }) {
         {KINDS.map((k) => (
           <td key={k} style={st.td}>
             {following
-              ? <span style={{ ...st.follow, ...(isChange(s, k) ? { color: C.warning, fontWeight: 600 } : {}) }}>{sells(s, k) ? (isChange(s, k) ? `to $${Number(finalText(s, k)).toFixed(3)}` : 'same as group') : ''}</span>
+              ? <span style={{ ...st.follow, ...(isChange(s, k) ? { color: C.warning, fontWeight: 600 } : {}) }}>{sells(s, k) ? (isChange(s, k) ? `to $${Number(finalText(s, k)).toFixed(2)}` : 'same as group') : ''}</span>
               : priceCell(ownText(s, k), (v) => setOwn((p) => ({ ...p, [s.id]: { ...p[s.id], [k]: v } })), `${LABEL[k]} price at ${s.name}`, isChange(s, k), !sells(s, k))}
             <div>{ageLine(s, k)}</div>
           </td>

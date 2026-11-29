@@ -255,7 +255,7 @@ export function tips(c: Ctx): Line[] {
   const pumps: any[] = cached<any>(c.qc, 'gas-prices')?.data?.data ?? [];
   const here = pumps.find((s) => s?.id === storeId);
   if (here?.gasPricePerGallon) {
-    const price = `$${Number(here.gasPricePerGallon).toFixed(3)}`;
+    const price = `$${Number(here.gasPricePerGallon).toFixed(2)}`;
     const gasPromo = all.find((o) => o.gasBonusCentsPerGallon != null && o.gasBonusCentsPerGallon > 0);
     out.push({ key: `gasprice:${here.id}`, prio: 3, face: 'cool',
       text: gasPromo ? t('guide.tipGasPriceBonus', { store: here.name, price, cents: gasPromo.gasBonusCentsPerGallon }) : t('guide.tipGasPrice', { store: here.name, price }),

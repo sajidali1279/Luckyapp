@@ -6,7 +6,7 @@ import { useRecentlyChanged } from '../utils/geo';
 import { useTranslation } from 'react-i18next';
 
 function fmtPrice(n: number) {
-  return `$${n.toFixed(3)}`;
+  return `$${n.toFixed(2)}`;
 }
 
 function PriceRow({
