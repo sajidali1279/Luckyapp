@@ -667,15 +667,15 @@ const storeWhen = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZ
 type FlashPreset = { id: string; name: string; title: string; titleEs: string; body: string; bodyEs: string; link: string; hours: number; bonus: boolean };
 const READY_PRESETS: FlashPreset[] = [
   { id: 'r-hotfood', name: 'Hot food fresh', title: 'Hot food just came out', titleEs: 'La comida caliente acaba de salir', body: 'Fresh and hot right now at your Lucky Stop. Come grab it while it lasts.', bodyEs: 'Recién hecha y caliente en tu Lucky Stop. Ven por la tuya mientras dure.', link: 'HOT_FOOD', hours: 2, bonus: false },
-  { id: 'r-lunch', name: 'Lunch is ready', title: 'Lunch is ready', titleEs: 'El almuerzo está listo', body: 'Hot food for lunch at every Lucky Stop, until 2 PM.', bodyEs: 'Comida caliente para el almuerzo en cada Lucky Stop, hasta las 2 PM.', link: 'HOT_FOOD', hours: 3, bonus: false },
+  { id: 'r-lunch', name: 'Lunch is ready', title: 'Lunch is ready', titleEs: 'El almuerzo está listo', body: 'Hot food for lunch at every Lucky Stop. Come in before it is gone.', bodyEs: 'Comida caliente para el almuerzo en cada Lucky Stop. Ven antes de que se acabe.', link: 'HOT_FOOD', hours: 3, bonus: false },
   { id: 'r-coffee', name: 'Fresh coffee', title: 'Fresh coffee is ready', titleEs: 'Café recién hecho', body: 'A fresh pot just brewed. Stop in for a cup on your way.', bodyEs: 'Acabamos de preparar café. Pasa por una taza en tu camino.', link: 'NONE', hours: 3, bonus: false },
   { id: 'r-gas', name: 'Gas price dropped', title: 'Gas price just dropped', titleEs: 'Bajó el precio de la gasolina', body: 'Fill up today at Lucky Stop and earn points on every gallon.', bodyEs: 'Llena tu tanque hoy en Lucky Stop y gana puntos en cada galón.', link: 'GAS', hours: 6, bonus: false },
   { id: 'r-cold', name: 'Cold drinks', title: 'Ice cold drinks waiting', titleEs: 'Bebidas bien frías te esperan', body: 'Beat the heat with a cold drink from Lucky Stop.', bodyEs: 'Refréscate con una bebida fría de Lucky Stop.', link: 'NONE', hours: 4, bonus: false },
   { id: 'r-weekend', name: 'Happy weekend', title: 'Happy weekend!', titleEs: '¡Feliz fin de semana!', body: 'Stop by Lucky Stop this weekend and see the offers waiting for you.', bodyEs: 'Pasa por Lucky Stop este fin de semana y mira las ofertas que te esperan.', link: 'OFFERS', hours: 6, bonus: false },
   { id: 'r-rewards', name: 'Use your points', title: 'Your points are waiting', titleEs: 'Tus puntos te esperan', body: 'Trade your points for free items in Rewards. See what you can get today.', bodyEs: 'Cambia tus puntos por productos gratis en Recompensas. Mira lo que puedes obtener hoy.', link: 'REWARDS', hours: 6, bonus: false },
-  { id: 'r-double-hot', name: 'Double points hot food', title: 'Double points on hot food', titleEs: 'Puntos dobles en comida caliente', body: 'Until 2 PM at every Lucky Stop.', bodyEs: 'Hasta las 2 PM en cada Lucky Stop.', link: 'OFFERS', hours: 3, bonus: true },
+  { id: 'r-double-hot', name: 'Double points hot food', title: 'Double points on hot food', titleEs: 'Puntos dobles en comida caliente', body: 'For the next few hours at every Lucky Stop.', bodyEs: 'Por las próximas horas en cada Lucky Stop.', link: 'OFFERS', hours: 3, bonus: true },
   { id: 'r-gas-bonus', name: 'Extra points on gas', title: 'Extra points on gas today', titleEs: 'Puntos extra en gasolina hoy', body: 'Earn extra points on every gallon at Lucky Stop for the next few hours.', bodyEs: 'Gana puntos extra en cada galón en Lucky Stop por las próximas horas.', link: 'OFFERS', hours: 4, bonus: true },
-  { id: 'r-happy-hour', name: 'Happy hour', title: 'Happy hour: bonus points', titleEs: 'Hora feliz: puntos extra', body: 'Bonus points on your purchase at Lucky Stop for the next 2 hours.', bodyEs: 'Puntos extra en tu compra en Lucky Stop por las próximas 2 horas.', link: 'OFFERS', hours: 2, bonus: true },
+  { id: 'r-happy-hour', name: 'Happy hour', title: 'Happy hour: bonus points', titleEs: 'Hora feliz: puntos extra', body: 'Bonus points on your purchase at Lucky Stop, for a short time only.', bodyEs: 'Puntos extra en tu compra en Lucky Stop, solo por poco tiempo.', link: 'OFFERS', hours: 2, bonus: true },
 ];
 
 function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeals']; stores: Hq['stores']; onSave: (v: { maxPerWeek: number }) => void; busy: boolean }) {
@@ -694,7 +694,7 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
   const [presetName, setPresetName] = useState('');
   const [presetBonus, setPresetBonus] = useState(false);
   const [presetBusy, setPresetBusy] = useState(false);
-  const usePreset = (p: FlashPreset) => {
+  const applyPreset = (p: FlashPreset) => {
     if ((f.title.trim() || f.body.trim()) && !window.confirm(`Replace what you typed with "${p.name}"?`)) return;
     setF((x) => ({ ...x, title: p.title, body: p.body, titleEs: p.titleEs, bodyEs: p.bodyEs, link: p.link, hours: String(p.hours) }));
     setPicked(p);
@@ -754,13 +754,13 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
             <div style={{ fontSize: FONT.small, fontWeight: 700, color: C.text, marginBottom: 6 }}>Start from a preset</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {READY_PRESETS.map((p) => (
-                <button key={p.id} type="button" onClick={() => usePreset(p)} style={presetChip(picked?.id === p.id)} title={`${p.title}: ${p.body}`}>
+                <button key={p.id} type="button" onClick={() => applyPreset(p)} style={presetChip(picked?.id === p.id)} title={`${p.title}: ${p.body}`}>
                   {p.name}{p.bonus ? ' *' : ''}
                 </button>
               ))}
               {mine.map((p) => (
                 <span key={p.id} style={{ ...presetChip(picked?.id === p.id), padding: 0, display: 'inline-flex', alignItems: 'center' }}>
-                  <button type="button" onClick={() => usePreset(p)} title={`${p.title}: ${p.body}`} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '5px 4px 5px 11px' }}>
+                  <button type="button" onClick={() => applyPreset(p)} title={`${p.title}: ${p.body}`} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '5px 4px 5px 11px' }}>
                     {p.name}{p.bonus ? ' *' : ''}
                   </button>
                   <button type="button" onClick={() => removePreset(p)} disabled={presetBusy} aria-label={`Delete your preset ${p.name}`} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '5px 10px 5px 4px', fontWeight: 700 }}>×</button>

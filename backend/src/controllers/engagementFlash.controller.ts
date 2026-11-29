@@ -75,7 +75,7 @@ export const flashPresetsSchema = z.object({
     titleEs: presetText(FLASH_TITLE_MAX, 'Spanish title').default(''),
     body: presetText(FLASH_BODY_MAX, 'message').min(1, 'A preset needs a message.'),
     bodyEs: presetText(FLASH_BODY_MAX, 'Spanish message').default(''),
-    link: z.string().refine((v) => v in FLASH_LINKS, 'Pick where a tap goes.'),
+    link: z.string().refine((v) => Object.prototype.hasOwnProperty.call(FLASH_LINKS, v), 'Pick where a tap goes.'),
     hours: z.number().int().min(1).max(12),
     bonus: z.boolean().default(false),
   })).max(30, 'At most 30 saved presets.'),

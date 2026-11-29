@@ -36,7 +36,7 @@ export async function draftFlash(b: any, now: Date = new Date()): Promise<FlashD
   if (!title || !body) return 'Write a title and a message.';
   if (title.length > FLASH_TITLE_MAX || titleEs.length > FLASH_TITLE_MAX) return `Keep the title to ${FLASH_TITLE_MAX} characters.`;
   if (body.length > FLASH_BODY_MAX || bodyEs.length > FLASH_BODY_MAX) return `Keep the message to ${FLASH_BODY_MAX} characters.`;
-  const link = typeof b?.link === 'string' && b.link in FLASH_LINKS ? b.link : 'NONE';
+  const link = typeof b?.link === 'string' && Object.prototype.hasOwnProperty.call(FLASH_LINKS, b.link) ? b.link : 'NONE';
   const audience = AUDIENCES.includes(b?.audience) ? b.audience : 'ALL';
   let storeId: string | null = null, tier: Tier | null = null;
   if (audience === 'STORE') {
