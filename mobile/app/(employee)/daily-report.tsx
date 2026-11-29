@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { cashText } from '../../utils/cashInput';
 import {
   View,
   StyleSheet,
@@ -386,10 +387,10 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
                 <TextInput
                   style={fs.input}
                   value={gasPrice}
-                  onChangeText={setGasPrice}
+                  onChangeText={(v) => setGasPrice(cashText(v, 4))}
                   placeholder="0.00"
                   placeholderTextColor="#94A3B8"
-                  keyboardType="decimal-pad"
+                  keyboardType="number-pad"
                   returnKeyType="done"
                   maxLength={6}
                 />
@@ -399,10 +400,10 @@ function FormSheet({ visible, stores, defaultStoreId, onClose, onSubmitted }: Fo
                 <TextInput
                   style={fs.input}
                   value={dieselPrice}
-                  onChangeText={setDieselPrice}
+                  onChangeText={(v) => setDieselPrice(cashText(v, 4))}
                   placeholder="0.00"
                   placeholderTextColor="#94A3B8"
-                  keyboardType="decimal-pad"
+                  keyboardType="number-pad"
                   returnKeyType="done"
                   maxLength={6}
                 />

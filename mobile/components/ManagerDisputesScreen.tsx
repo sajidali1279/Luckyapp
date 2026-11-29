@@ -123,7 +123,7 @@ export default function ManagerDisputesScreen() {
   function openResolve(item: Dispute) {
     setResolveTarget(item);
     setResolveAction('APPROVED');
-    setCreditAmt(item.estimatedAmt ? String(item.estimatedAmt) : '');
+    setCreditAmt(item.estimatedAmt ? String(Math.round(Number(item.estimatedAmt) * 100)) : '');   // points (100 = $1), the owner 2026-11-29
     setResolveNote('');
   }
 
@@ -133,7 +133,7 @@ export default function ManagerDisputesScreen() {
       id: resolveTarget.id,
       action: resolveAction,
       note: resolveNote,
-      amt: resolveAction === 'APPROVED' && creditAmt ? parseFloat(creditAmt) : undefined,
+      amt: resolveAction === 'APPROVED' && creditAmt ? Number(creditAmt) / 100 : undefined,   // typed in points, sent in dollars
     });
   }
 
@@ -331,8 +331,8 @@ export default function ManagerDisputesScreen() {
                 <TextInput
                   style={s.amountInput}
                   value={creditAmt}
-                  onChangeText={setCreditAmt}
-                  keyboardType="decimal-pad"
+                  onChangeText={(v) => setCreditAmt(v.replace(/[^0-9]/g, '').replace(/^0+/, '').slice(0, 5))}
+                  keyboardType="number-pad"
                   returnKeyType="done"
                   placeholder={t('managerDisputes.creditPlaceholder')}
                   placeholderTextColor="#9ca3af"

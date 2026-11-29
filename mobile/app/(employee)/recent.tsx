@@ -2,6 +2,7 @@
 // held for a manager, not finished, rejected). A receipt the customer left behind can be added to their sale from here, without the QR:
 // only within HQ's minutes of the sale (default 60), a few a day (default 3), always with a new receipt photo; HQ's amount and over
 // (default $50) waits for a manager, and the customer is told who added it. Backend: getCashierRecent and initiateGrant (addToSaleId).
+import { cashText } from '../../utils/cashInput';
 import { useRef, useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -203,7 +204,7 @@ export default function RecentScreen() {
                 ))}
               </View>
               <Text style={s.label}>{t('employeeRecent.amount')}</Text>
-              <TextInput style={s.input} value={amount} onChangeText={(v) => setAmount(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" placeholder="0.00" editable={!createdId} placeholderTextColor="#9CA3AF" />
+              <TextInput style={s.input} value={amount} onChangeText={(v) => setAmount(cashText(v))} keyboardType="number-pad" placeholder="0.00" editable={!createdId} placeholderTextColor="#9CA3AF" />
               {isGas && (
                 <>
                   <Text style={s.label}>{t('employeeRecent.gallons')}</Text>

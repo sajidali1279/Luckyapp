@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { cashText, cashFromNumber } from '../../utils/cashInput';
 import {
   View,
   StyleSheet,
@@ -345,9 +346,9 @@ export default function EmployeeScanScreen() {
     const prices = storeGasPrices[storeId];
     if (!prices) return;
     if (cat === 'GAS' && prices.gasPricePerGallon) {
-      setGasPricePerGallon(String(prices.gasPricePerGallon));
+      setGasPricePerGallon(cashFromNumber(prices.gasPricePerGallon));
     } else if (cat === 'DIESEL' && prices.dieselPricePerGallon) {
-      setGasPricePerGallon(String(prices.dieselPricePerGallon));
+      setGasPricePerGallon(cashFromNumber(prices.dieselPricePerGallon));
     }
   }
 
@@ -1261,10 +1262,10 @@ export default function EmployeeScanScreen() {
               style={s.amountInput}
               placeholder={t('employeeScan.amountPlaceholder')}
               placeholderTextColor={COLORS.textMuted}
-              keyboardType="decimal-pad"
+              keyboardType="number-pad"
               returnKeyType="done"
               value={purchaseAmount}
-              onChangeText={setPurchaseAmount}
+              onChangeText={(v) => setPurchaseAmount(cashText(v))}
               autoFocus
             />
           </View>
@@ -1282,10 +1283,10 @@ export default function EmployeeScanScreen() {
                     style={[s.amountInput, { fontSize: 28 }]}
                     placeholder={t('employeeScan.amountPerGalPlaceholder')}
                     placeholderTextColor={COLORS.textMuted}
-                    keyboardType="decimal-pad"
+                    keyboardType="number-pad"
                     returnKeyType="done"
                     value={gasPricePerGallon}
-                    onChangeText={setGasPricePerGallon}
+                    onChangeText={(v) => setGasPricePerGallon(cashText(v, 4))}
                   />
                 </View>
                 {/* Gallons - auto-calculated, read-only display */}
@@ -1546,10 +1547,10 @@ export default function EmployeeScanScreen() {
               style={s.amountInput}
               placeholder={t('employeeScan.amountPlaceholder')}
               placeholderTextColor={COLORS.textMuted}
-              keyboardType="decimal-pad"
+              keyboardType="number-pad"
               returnKeyType="done"
               value={redeemAmount}
-              onChangeText={setRedeemAmount}
+              onChangeText={(v) => setRedeemAmount(cashText(v))}
               autoFocus
             />
           </View>
