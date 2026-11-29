@@ -661,6 +661,23 @@ const atStoreHour = (key: string, hour: number) => {
 };
 const storeWhen = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+// Presets (2026-11-29, the owner: "preset deals for easy type in"): a tap fills the words (English and Spanish), where a tap goes and how
+// long it lasts; HQ can still edit before sending. The ready ones are here; HQ's own are saved on the server (GET/PUT /engagement/flash/presets).
+// A bonus preset only promises points: it shows a reminder to make the matching offer first (a flash deal changes no points by itself).
+type FlashPreset = { id: string; name: string; title: string; titleEs: string; body: string; bodyEs: string; link: string; hours: number; bonus: boolean };
+const READY_PRESETS: FlashPreset[] = [
+  { id: 'r-hotfood', name: 'Hot food fresh', title: 'Hot food just came out', titleEs: 'La comida caliente acaba de salir', body: 'Fresh and hot right now at your Lucky Stop. Come grab it while it lasts.', bodyEs: 'Recién hecha y caliente en tu Lucky Stop. Ven por la tuya mientras dure.', link: 'HOT_FOOD', hours: 2, bonus: false },
+  { id: 'r-lunch', name: 'Lunch is ready', title: 'Lunch is ready', titleEs: 'El almuerzo está listo', body: 'Hot food for lunch at every Lucky Stop, until 2 PM.', bodyEs: 'Comida caliente para el almuerzo en cada Lucky Stop, hasta las 2 PM.', link: 'HOT_FOOD', hours: 3, bonus: false },
+  { id: 'r-coffee', name: 'Fresh coffee', title: 'Fresh coffee is ready', titleEs: 'Café recién hecho', body: 'A fresh pot just brewed. Stop in for a cup on your way.', bodyEs: 'Acabamos de preparar café. Pasa por una taza en tu camino.', link: 'NONE', hours: 3, bonus: false },
+  { id: 'r-gas', name: 'Gas price dropped', title: 'Gas price just dropped', titleEs: 'Bajó el precio de la gasolina', body: 'Fill up today at Lucky Stop and earn points on every gallon.', bodyEs: 'Llena tu tanque hoy en Lucky Stop y gana puntos en cada galón.', link: 'GAS', hours: 6, bonus: false },
+  { id: 'r-cold', name: 'Cold drinks', title: 'Ice cold drinks waiting', titleEs: 'Bebidas bien frías te esperan', body: 'Beat the heat with a cold drink from Lucky Stop.', bodyEs: 'Refréscate con una bebida fría de Lucky Stop.', link: 'NONE', hours: 4, bonus: false },
+  { id: 'r-weekend', name: 'Happy weekend', title: 'Happy weekend!', titleEs: '¡Feliz fin de semana!', body: 'Stop by Lucky Stop this weekend and see the offers waiting for you.', bodyEs: 'Pasa por Lucky Stop este fin de semana y mira las ofertas que te esperan.', link: 'OFFERS', hours: 6, bonus: false },
+  { id: 'r-rewards', name: 'Use your points', title: 'Your points are waiting', titleEs: 'Tus puntos te esperan', body: 'Trade your points for free items in Rewards. See what you can get today.', bodyEs: 'Cambia tus puntos por productos gratis en Recompensas. Mira lo que puedes obtener hoy.', link: 'REWARDS', hours: 6, bonus: false },
+  { id: 'r-double-hot', name: 'Double points hot food', title: 'Double points on hot food', titleEs: 'Puntos dobles en comida caliente', body: 'Until 2 PM at every Lucky Stop.', bodyEs: 'Hasta las 2 PM en cada Lucky Stop.', link: 'OFFERS', hours: 3, bonus: true },
+  { id: 'r-gas-bonus', name: 'Extra points on gas', title: 'Extra points on gas today', titleEs: 'Puntos extra en gasolina hoy', body: 'Earn extra points on every gallon at Lucky Stop for the next few hours.', bodyEs: 'Gana puntos extra en cada galón en Lucky Stop por las próximas horas.', link: 'OFFERS', hours: 4, bonus: true },
+  { id: 'r-happy-hour', name: 'Happy hour', title: 'Happy hour: bonus points', titleEs: 'Hora feliz: puntos extra', body: 'Bonus points on your purchase at Lucky Stop for the next 2 hours.', bodyEs: 'Puntos extra en tu compra en Lucky Stop por las próximas 2 horas.', link: 'OFFERS', hours: 2, bonus: true },
+];
+
 function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeals']; stores: Hq['stores']; onSave: (v: { maxPerWeek: number }) => void; busy: boolean }) {
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['engagement-flash'], queryFn: () => engagementApi.flashList().then((r) => r.data.data as { thisWeek: number; maxPerWeek: number; deals: FlashRow[] }) });
@@ -670,6 +687,39 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
   const [f, setF] = useState({ title: '', body: '', titleEs: '', bodyEs: '', link: 'OFFERS', audience: 'ALL', storeId: '', tier: 'GOLD', hours: '2', when: 'NOW', day: today, hour: '10' });
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const [sending, setSending] = useState(false);
+  const presetsQ = useQuery({ queryKey: ['engagement-flash-presets'], queryFn: () => engagementApi.flashPresets().then((r) => (r.data.data?.presets ?? []) as FlashPreset[]) });
+  const mine = presetsQ.data ?? [];
+  const [picked, setPicked] = useState<FlashPreset | null>(null);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [presetName, setPresetName] = useState('');
+  const [presetBonus, setPresetBonus] = useState(false);
+  const [presetBusy, setPresetBusy] = useState(false);
+  const usePreset = (p: FlashPreset) => {
+    if ((f.title.trim() || f.body.trim()) && !window.confirm(`Replace what you typed with "${p.name}"?`)) return;
+    setF((x) => ({ ...x, title: p.title, body: p.body, titleEs: p.titleEs, bodyEs: p.bodyEs, link: p.link, hours: String(p.hours) }));
+    setPicked(p);
+  };
+  const savePresets = async (list: FlashPreset[], done: string) => {
+    setPresetBusy(true);
+    try {
+      await engagementApi.saveFlashPresets(list);
+      await qc.invalidateQueries({ queryKey: ['engagement-flash-presets'] });
+      toast.success(done);
+      return true;
+    } catch (e) { toast.error(serverMessage(e, 'Could not save the presets. Nothing was changed.')); return false; }
+    finally { setPresetBusy(false); }
+  };
+  const nameTaken = (n: string) => [...READY_PRESETS, ...mine].some((p) => p.name.toLowerCase() === n.trim().toLowerCase());
+  const addPreset = async () => {
+    const name = presetName.trim();
+    if (!name || nameTaken(name)) return;
+    const p: FlashPreset = { id: `p${Date.now().toString(36)}`, name, title: f.title.trim(), titleEs: f.titleEs.trim(), body: f.body.trim(), bodyEs: f.bodyEs.trim(), link: f.link, hours: Number(f.hours), bonus: presetBonus };
+    if (await savePresets([...mine, p], `Saved "${name}" as a preset.`)) { setSaveOpen(false); setPresetName(''); setPresetBonus(false); }
+  };
+  const removePreset = (p: FlashPreset) => {
+    if (!window.confirm(`Delete your preset "${p.name}"?`)) return;
+    savePresets(mine.filter((x) => x.id !== p.id), `Deleted "${p.name}".`);
+  };
   const bad = !f.title.trim() || !f.body.trim() || f.title.length > 60 || f.titleEs.length > 60 || f.body.length > 160 || f.bodyEs.length > 160 || (f.audience === 'STORE' && !f.storeId);
   const send = async () => {
     if (!window.confirm(f.when === 'NOW' ? 'Send this flash deal now? It is pushed to the people you picked (outside quiet hours).' : 'Schedule this flash deal? It is pushed when it starts.')) return;
@@ -678,6 +728,7 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
       await engagementApi.createFlash({ title: f.title, body: f.body, titleEs: f.titleEs, bodyEs: f.bodyEs, link: f.link, audience: f.audience, storeId: f.storeId || null, tier: f.tier, hours: Number(f.hours), ...(f.when === 'LATER' ? { startsAt: atStoreHour(f.day, Number(f.hour)).toISOString() } : {}) });
       toast.success(f.when === 'NOW' ? 'Sent.' : 'Scheduled.');
       setF((x) => ({ ...x, title: '', body: '', titleEs: '', bodyEs: '' }));
+      setPicked(null);
       qc.invalidateQueries({ queryKey: ['engagement-flash'] }); qc.invalidateQueries({ queryKey: ['engagement-hq'] });
     } catch (e) { toast.error(serverMessage(e, 'Could not send it.')); }
     setSending(false);
@@ -699,6 +750,30 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
       </FieldRow>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 14, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 8 }}>
+          <div>
+            <div style={{ fontSize: FONT.small, fontWeight: 700, color: C.text, marginBottom: 6 }}>Start from a preset</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {READY_PRESETS.map((p) => (
+                <button key={p.id} type="button" onClick={() => usePreset(p)} style={presetChip(picked?.id === p.id)} title={`${p.title}: ${p.body}`}>
+                  {p.name}{p.bonus ? ' *' : ''}
+                </button>
+              ))}
+              {mine.map((p) => (
+                <span key={p.id} style={{ ...presetChip(picked?.id === p.id), padding: 0, display: 'inline-flex', alignItems: 'center' }}>
+                  <button type="button" onClick={() => usePreset(p)} title={`${p.title}: ${p.body}`} style={{ background: 'none', border: 'none', color: 'inherit', font: 'inherit', cursor: 'pointer', padding: '5px 4px 5px 11px' }}>
+                    {p.name}{p.bonus ? ' *' : ''}
+                  </button>
+                  <button type="button" onClick={() => removePreset(p)} disabled={presetBusy} aria-label={`Delete your preset ${p.name}`} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '5px 10px 5px 4px', fontWeight: 700 }}>×</button>
+                </span>
+              ))}
+            </div>
+            <div style={{ fontSize: FONT.caption, color: TEXT_MUTED, marginTop: 4 }}>A tap fills the words in English and Spanish, where a tap goes and how long it lasts. Change anything before you send. * promises bonus points.</div>
+          </div>
+          {picked?.bonus && (
+            <div role="note" style={{ background: '#fff8db', border: '1px solid #e0b84a', borderRadius: 10, padding: '8px 12px', fontSize: FONT.small, color: '#6b4e00' }}>
+              This preset promises bonus points. A flash deal changes no points by itself: make the matching offer first (Offers), or customers will not get the bonus.
+            </div>
+          )}
           <Field label="Title (English)" htmlFor="fl-title" after={`${f.title.length} of 60`}><input id="fl-title" style={INPUT} maxLength={60} value={f.title} onChange={(e) => set('title')(e.target.value)} placeholder="Double points on hot food" /></Field>
           <Field label="Message (English)" htmlFor="fl-body" after={`${f.body.length} of 160`}><textarea id="fl-body" style={{ ...INPUT, minHeight: 56, resize: 'vertical' }} maxLength={160} value={f.body} onChange={(e) => set('body')(e.target.value)} placeholder="Until 2 PM at every Lucky Stop." /></Field>
           <Field label="Title (Spanish, optional)" htmlFor="fl-titleEs" after={`${f.titleEs.length} of 60`}><input id="fl-titleEs" style={INPUT} maxLength={60} value={f.titleEs} onChange={(e) => set('titleEs')(e.target.value)} /></Field>
@@ -715,7 +790,23 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
             {f.when === 'LATER' && <Field label="At (store time)" htmlFor="fl-hour"><select id="fl-hour" style={{ ...INPUT, width: 120 }} value={f.hour} onChange={(e) => set('hour')(e.target.value)}>{Array.from({ length: 18 }, (_, i) => i + 6).map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}</select></Field>}
             <Field label="Lasts" htmlFor="fl-hours"><select id="fl-hours" style={{ ...INPUT, width: 120 }} value={f.hours} onChange={(e) => set('hours')(e.target.value)}>{Array.from({ length: 12 }, (_, i) => i + 1).map((h) => <option key={h} value={h}>{h} hour{h === 1 ? '' : 's'}</option>)}</select></Field>
           </div>
-          <div style={row}><Button variant="primary" disabled={bad || sending} onClick={send}>{f.when === 'NOW' ? 'Send it now' : 'Schedule it'}</Button></div>
+          <div style={row}>
+            <Button variant="primary" disabled={bad || sending} onClick={send}>{f.when === 'NOW' ? 'Send it now' : 'Schedule it'}</Button>
+            <Button variant="secondary" disabled={!f.title.trim() || !f.body.trim() || saveOpen || mine.length >= 30} onClick={() => { setSaveOpen(true); setPresetName(''); setPresetBonus(!!picked?.bonus); }}>Save as preset</Button>
+          </div>
+          {saveOpen && (
+            <div style={{ ...row, alignItems: 'flex-end', background: C.subtle, border: `1px solid ${C.border}`, borderRadius: 10, padding: 10 }}>
+              <Field label="Preset name" htmlFor="fl-pname" after={`${presetName.length} of 30`}>
+                <input id="fl-pname" style={{ ...INPUT, width: 200 }} maxLength={30} value={presetName} onChange={(e) => setPresetName(e.target.value)} placeholder="e.g. Friday pizza" autoFocus />
+              </Field>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: FONT.small, color: C.text2, paddingBottom: 9 }}>
+                <input type="checkbox" checked={presetBonus} onChange={(e) => setPresetBonus(e.target.checked)} /> Promises bonus points
+              </label>
+              <Button variant="primary" disabled={!presetName.trim() || nameTaken(presetName) || presetBusy} onClick={addPreset}>{presetBusy ? 'Saving…' : 'Save'}</Button>
+              <Button variant="ghost" disabled={presetBusy} onClick={() => setSaveOpen(false)}>Cancel</Button>
+              {presetName.trim() && nameTaken(presetName) && <div role="alert" style={{ width: '100%', fontSize: FONT.small, color: C.danger }}>A preset with that name already exists.</div>}
+            </div>
+          )}
         </div>
         <div aria-label="Preview on a phone" style={{ borderRadius: 18, background: '#CC2936', color: '#fff', padding: 16, display: 'grid', gap: 6, maxWidth: 360 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span style={{ color: '#FFE8A3', fontSize: 12, fontWeight: 900, letterSpacing: 0.6 }}>⚡ FLASH DEAL</span><span style={{ background: '#FFE8A3', color: '#7A1220', borderRadius: 999, padding: '3px 10px', fontSize: 12, fontWeight: 900 }}>{f.hours} h 0 min left</span></div>
@@ -742,6 +833,11 @@ function FlashEditor({ value, stores, onSave, busy }: { value: Config['flashDeal
     </>
   );
 }
+
+const presetChip = (on: boolean): React.CSSProperties => ({
+  border: `1px solid ${on ? C.primary : C.border}`, background: on ? C.primary : C.surface, color: on ? '#fff' : C.text,
+  borderRadius: 999, padding: '5px 11px', fontSize: FONT.small, fontWeight: 600, cursor: 'pointer',
+});
 
 function GamesEditor({ value, onSave, busy }: { value: Config['games']; onSave: (v: { game: GameKind; prizes: { pts: number; weight: number }[]; monthlyBudgetPts: number; endsOn: string | null }) => void; busy: boolean }) {
   const load = () => value.prizes.map((p) => ({ pts: String(p.pts), weight: String(p.weight) }));

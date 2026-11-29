@@ -123,6 +123,7 @@ const ACTION_META: Record<string, { label: string; color: string; bg: string; ic
   SETTINGS_ENGAGEMENT_UPDATE: { label: 'Engagement changed', color: '#1D3557', bg: '#0369a118', icon: '✨' },
   STORE_GOAL_CREATE:          { label: 'Store goal created', color: '#1a7f45', bg: '#2DC65318', icon: '🏪' },
   FLASH_DEAL_CREATE:          { label: 'Flash deal sent', color: '#a51b28', bg: '#CC293618', icon: '⚡' },
+  FLASH_PRESETS:              { label: 'Flash deal presets', color: '#a51b28', bg: '#CC293618', icon: '⚡' },
   FLASH_DEAL_END:             { label: 'Flash deal ended', color: '#5a6472', bg: '#5a647218', icon: '⚡' },
   SETTINGS_RULES_UPDATE:          { label: 'Rules changed', color: '#1D3557', bg: '#0369a118', icon: '⚙️' },
   SETTINGS_FEATURES_UPDATE:       { label: 'Features switched', color: '#1D3557', bg: '#0369a118', icon: '🎚️' },

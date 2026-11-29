@@ -123,7 +123,7 @@ import { getMyStaffToday, staffCheckIn, getStaffAttendance } from '../controller
 import { getScanAccess, scanReceipt, getMyScans, getScanSettings, putScanSettings, getRecentScans } from '../controllers/receiptScan.controller';
 import { listCombos, createCombo, updateCombo, deleteCombo } from '../controllers/hotFoodCombo.controller';
 import { listDayparts, createDaypart, updateDaypart, deleteDaypart, setDaypartStore, setDaypartItems } from '../controllers/hotFoodMenus.controller';
-import { getActiveFlash, listFlash, createFlash, endFlash } from '../controllers/engagementFlash.controller';
+import { getActiveFlash, listFlash, createFlash, endFlash, getFlashPresets, putFlashPresets } from '../controllers/engagementFlash.controller';
 import { getFriendsBoard, joinFriendsBoard, leaveFriendsBoard } from '../controllers/engagementFriends.controller';
 import { getGame, postPlay } from '../controllers/engagementGames.controller';
 import { getEngagementConfig, getMyEngagement, postRatePrompt, postTierUp, createWeeklyChallenge, postCheckIn, putGasAlert, deleteGasAlert, getEngagementHq, putEngagement, createGoal, updateGoal } from '../controllers/engagement.controller';
@@ -877,6 +877,8 @@ router.patch('/engagement/goals/:id',    authenticate, requireRole(Role.SUPER_AD
 router.post('/engagement/weekly',        authenticate, requireRole(Role.SUPER_ADMIN),   createWeeklyChallenge);
 router.get('/engagement/flash/active',   authenticate,                                   getActiveFlash);   // flash deals (2026-10-24): the one running now for this customer
 router.get('/engagement/flash',          authenticate, requireRole(Role.SUPER_ADMIN),   listFlash);
+router.get('/engagement/flash/presets',  authenticate, requireRole(Role.SUPER_ADMIN),   getFlashPresets);   // HQ's saved presets (2026-11-29)
+router.put('/engagement/flash/presets',  authenticate, requireRole(Role.SUPER_ADMIN),   putFlashPresets);
 router.post('/engagement/flash',         authenticate, requireRole(Role.SUPER_ADMIN),   createFlash);
 router.post('/engagement/flash/:id/end', authenticate, requireRole(Role.SUPER_ADMIN),   endFlash);
 router.get('/engagement/friends',        authenticate,                                   getFriendsBoard);   // friends leaderboard (2026-10-24)

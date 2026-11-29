@@ -135,6 +135,8 @@ export const engagementApi = {
   flashList: () => api.get('/engagement/flash'),
   createFlash: (data: object) => api.post('/engagement/flash', data),
   endFlash: (id: string) => api.post(`/engagement/flash/${id}/end`),
+  flashPresets: () => api.get('/engagement/flash/presets'),
+  saveFlashPresets: (presets: object[]) => api.put('/engagement/flash/presets', { presets }),
 };
 
 export const challengesApi = {
