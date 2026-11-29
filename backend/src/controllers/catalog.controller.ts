@@ -79,7 +79,8 @@ const rewardFields = {
   isActive: z.boolean({ message: 'Active must be true or false.' }),
   chain: z.string().trim().min(1, 'Enter the company name.').max(40, 'The company name is too long (40 characters at most).'),
   // The admin form offers six; only the first three were accepted, so Groceries, Frozen Foods and Fresh Foods could never be saved
-  category: z.enum(['IN_STORE', 'GAS', 'HOT_FOODS', 'GROCERIES', 'FROZEN_FOODS', 'FRESH_FOODS'], { message: 'Pick a category from the list.' }),
+  // The product types customers filter by (2026-11-29): DRINKS .. JERKY; IN_STORE is the old catch-all ("Other in-store")
+  category: z.enum(['DRINKS', 'ENERGY', 'COFFEE', 'SNACKS', 'CANDY', 'JERKY', 'IN_STORE', 'GAS', 'HOT_FOODS', 'GROCERIES', 'FROZEN_FOODS', 'FRESH_FOODS'], { message: 'Pick a category from the list.' }),
   // null (or empty) = every store
   storeId: z.string().trim().nullable().transform((v) => v || null),
   // The Labels catalog item it is: its points follow that item's price. null (or empty) = points set by hand

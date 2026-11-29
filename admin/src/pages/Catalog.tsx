@@ -1,8 +1,9 @@
-﻿import { useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { catalogApi, storesApi, labelsApi, pdiInvoicesApi } from '../services/api';
 import { pointsForPrice, matchReward, GOOD_MATCH, RewardMatchItem } from '../lib/rewardPoints';
+import { guessRewardType } from '../lib/rewardTypes';
 import { useAuthStore } from '../store/authStore';
 import ConfirmModal from '../components/ConfirmModal';
 import ErrorState from '../components/ErrorState';
@@ -42,10 +43,17 @@ interface CatalogItem {
 }
 type StoreOption = { id: string; name: string; city?: string };
 
+// The product types customers filter by in the app (2026-11-29; same order and words as mobile constants/rewardCategories.ts)
 const CATEGORY_OPTIONS = [
-  { value: 'IN_STORE',     label: 'In-store',     desc: 'General in-store items' },
-  { value: 'GAS',          label: 'Gas',           desc: 'Fuel & pump rewards' },
-  { value: 'HOT_FOODS',    label: 'Hot foods',     desc: 'Hot food items (select locations)' },
+  { value: 'DRINKS',       label: '🥤 Cold drinks',     desc: 'Sodas, water, sports drinks, fountain, ice' },
+  { value: 'ENERGY',       label: '⚡ Energy drinks',   desc: 'Monster, Red Bull, Celsius and the like' },
+  { value: 'COFFEE',       label: '☕ Coffee & Frazil', desc: 'Coffee, Frazil, bottled coffee' },
+  { value: 'SNACKS',       label: '🥔 Chips & snacks',  desc: 'Chips, nuts, seeds, dips' },
+  { value: 'CANDY',        label: '🍫 Candy & sweets',  desc: 'Candy, gum, cakes, cookies, ice cream' },
+  { value: 'JERKY',        label: '🥩 Jerky',           desc: 'Jerky and meat snacks' },
+  { value: 'HOT_FOODS',    label: '🌮 Hot foods',       desc: 'Hot food items (select locations)' },
+  { value: 'GAS',          label: '⛽ Gas',             desc: 'Fuel & pump rewards' },
+  { value: 'IN_STORE',     label: '🛒 Other in-store',  desc: 'Anything that fits no type above' },
   { value: 'GROCERIES',    label: 'Groceries',    desc: 'Grocery & packaged goods' },
   { value: 'FROZEN_FOODS', label: 'Frozen foods',  desc: 'Frozen food items' },
   { value: 'FRESH_FOODS',  label: 'Fresh foods',   desc: 'Fresh produce & deli items' },
@@ -85,7 +93,10 @@ function CatalogModal({
   const [chain, setChain]           = useState(item?.chain || 'Lucky Stop');
   const [customChain, setCustomChain] = useState('');
   const [category, setCategory]     = useState(item?.category || 'IN_STORE');
+  // A new reward's type is guessed from its name until HQ picks one
+  const [categoryPicked, setCategoryPicked] = useState(!!item);
   const [title, setTitle]           = useState(item?.title || '');
+  useEffect(() => { if (!categoryPicked) setCategory(guessRewardType(title) ?? 'IN_STORE'); }, [title, categoryPicked]);
   const [description, setDescription] = useState(item?.description || '');
   const [emoji, setEmoji]           = useState(item?.emoji || '🎁');
   const [pointsCost, setPointsCost] = useState(item ? String(item.pointsCost) : '');
@@ -235,10 +246,10 @@ function CatalogModal({
         </Field>
 
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Category</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Category <span style={{ fontWeight: 400, color: TEXT_MUTED }}>(customers filter by it in the app{categoryPicked ? '' : '; picked from the name'})</span></div>
           <div role="radiogroup" aria-label="Category" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {CATEGORY_OPTIONS.map(opt => (
-              <Chip key={opt.value} role="radio" selected={category === opt.value} onClick={() => setCategory(opt.value)} title={opt.desc}>
+              <Chip key={opt.value} role="radio" selected={category === opt.value} onClick={() => { setCategory(opt.value); setCategoryPicked(true); }} title={opt.desc}>
                 {opt.label}
               </Chip>
             ))}
@@ -477,6 +488,27 @@ export default function CatalogPage() {
     return [...list].sort(order[sort]);
   }, [items, q, cat, status, where, band, link, sort]);
   const catsInUse = CATEGORY_OPTIONS.filter((c) => items.some((i) => i.category === c.value));
+  // Rewards per type under the other filters, for the type chips (like the app's)
+  const typeCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const range = POINT_BANDS.find((b) => b.key === band);
+    for (const i of items) {
+      if (!isDevAdmin && i.chain !== 'Lucky Stop') continue;
+      if (words.length && !words.every((w) => `${i.title} ${i.description ?? ''} ${i.label?.productName ?? ''}`.toLowerCase().includes(w))) continue;
+      if (status === 'on' && !i.isActive) continue;
+      if (status === 'off' && i.isActive) continue;
+      if (where === 'ALL' && i.storeId) continue;
+      if (where && where !== 'ALL' && i.storeId !== where) continue;
+      if (range && (i.pointsCost < range.min || i.pointsCost > range.max)) continue;
+      if (link === 'linked' && !(i.labelId && i.followPrice !== false)) continue;
+      if (link === 'own' && !(i.labelId && i.followPrice === false)) continue;
+      if (link === 'none' && i.labelId) continue;
+      m.set(i.category, (m.get(i.category) ?? 0) + 1);
+      m.set('', (m.get('') ?? 0) + 1);
+    }
+    return m;
+  }, [items, q, status, where, band, link, isDevAdmin]);
   const storesInUse = Array.from(new Map(items.filter((i) => i.store).map((i) => [i.store!.id, i.store!.name])).entries()).sort((a, b) => a[1].localeCompare(b[1]));
 
   // Group by chain
@@ -587,13 +619,17 @@ export default function CatalogPage() {
         {!isLoading && catalog.length > 0 && <MatchPanel items={visibleItems} catalog={catalog} onEdit={openEdit} />}
 
         {!isLoading && visibleItems.length > 0 && (
+          <>
+          <div role="radiogroup" aria-label="Product type" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: -4 }}>
+            {[{ value: '', label: 'All types' }, ...catsInUse].map((c) => (
+              <Chip key={c.value || 'all'} role="radio" selected={cat === c.value} onClick={() => setCat(c.value)}>
+                {c.label} <span style={{ opacity: 0.7, fontWeight: 700 }}>{typeCounts.get(c.value) ?? 0}</span>
+              </Chip>
+            ))}
+          </div>
           <div style={s.filterBar} role="search" aria-label="Filter the rewards">
             <input className="ui-input" style={{ ...INPUT, flex: '1 1 220px', minWidth: 180 }} type="search" value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="Search rewards…" aria-label="Search rewards by name" />
-            <select className="ui-input" style={s.filterSelect} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
-              <option value="">All categories</option>
-              {catsInUse.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
             <select className="ui-input" style={s.filterSelect} value={status} onChange={(e) => setStatus(e.target.value as typeof status)} aria-label="Active or not">
               <option value="">Active and inactive</option>
               <option value="on">Active only</option>
@@ -626,6 +662,7 @@ export default function CatalogPage() {
             </span>
             {filtering && <Button size="sm" onClick={clearFilters}>Clear filters</Button>}
           </div>
+          </>
         )}
 
         {/* Content */}
