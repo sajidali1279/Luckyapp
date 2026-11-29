@@ -46,6 +46,7 @@ import NotificationsOffBanner from '../../components/NotificationsOffBanner';
 import ErrorState from '../../components/ErrorState';
 import PromoFlipCard from '../../components/PromoFlipCard';
 import { COLORS, RECEIPT_QR_LIVE } from '../../constants';
+import { REWARD_CATS, REWARD_CAT_FALLBACK_COLORS } from '../../constants/rewardCategories';
 import { useLiveTierConfig } from '../../hooks/useLiveTierConfig';
 import {
   BellIcon, MapPinIcon, GlobeIcon, GasPumpIcon, TruckIcon, FlameIcon, TagIcon, ReceiptIcon, CameraIcon, ChevronRightIcon, StarIcon, PercentIcon, GiftIcon, ClockIcon,
@@ -487,17 +488,9 @@ const DealSlideshow = memo(function DealSlideshow({ deals, onSelectOffer }: { de
 });
 
 /* ─── Rewards shelf ────────────────────────────────────────── */
-const CAT_DISPLAY: Record<string, { label: string; emoji: string; color: string }> = {
-  IN_STORE:  { label: 'In-Store',  emoji: '🛒', color: '#2A9D8F' },
-  GAS:       { label: 'Gas',       emoji: '⛽', color: '#F4A226' },
-  HOT_FOODS: { label: 'Hot Foods', emoji: '🌮', color: '#E63946' },
-};
-const CAT_LABEL_KEYS: Record<string, string> = {
-  IN_STORE: 'customerRewards.categoryInStore',
-  GAS: 'customerRewards.categoryGas',
-  HOT_FOODS: 'customerRewards.categoryHotFoods',
-};
-const CAT_FALLBACK_COLORS = ['#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#6366F1'];
+// Reward colours by product type: the same list as the Rewards screen (constants/rewardCategories.ts)
+const CAT_DISPLAY = REWARD_CATS;
+const CAT_FALLBACK_COLORS = REWARD_CAT_FALLBACK_COLORS;
 
 /** "Scan a receipt" (2026-10-11, in testing): only for the customers HQ allows; everyone else never sees it. */
 const ReceiptPhotoCard = memo(function ReceiptPhotoCard() {

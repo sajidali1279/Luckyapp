@@ -10,6 +10,7 @@ import {
   Modal,
   Alert,
   Animated,
+  TextInput,
 } from 'react-native';
 import { Text } from '../../components/ScaledText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +20,8 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/authStore';
 import { catalogApi, pointsApi } from '../../services/api';
 import { COLORS, TIER_CONFIG } from '../../constants';
-import { StarIcon, TagIcon, ClockIcon } from '../../components/Icons';
+import { StarIcon, TagIcon, ClockIcon, XIcon } from '../../components/Icons';
+import { REWARD_CATS, REWARD_CAT_ORDER, REWARD_CAT_FALLBACK_COLORS, REWARD_POINT_BANDS } from '../../constants/rewardCategories';
 import ErrorState from '../../components/ErrorState';
 import { useHighlightParam } from '../../hooks/useHighlightParam';
 import PulseHighlight from '../../components/PulseHighlight';
@@ -62,12 +64,9 @@ const TIER_BENEFITS: Record<string, { key: string; textKey: string; isDaily: boo
 };
 
 // ─── Catalog config ────────────────────────────────────────────────────────────
-const CAT_DISPLAY: Record<string, { labelKey: string; emoji: string; color: string }> = {
-  IN_STORE:  { labelKey: 'customerRewards.categoryInStore',  emoji: '🛒', color: '#2A9D8F' },
-  GAS:       { labelKey: 'customerRewards.categoryGas',      emoji: '⛽', color: '#F4A226' },
-  HOT_FOODS: { labelKey: 'customerRewards.categoryHotFoods', emoji: '🌮', color: '#E63946' },
-};
-const CAT_FALLBACK_COLORS = ['#8B5CF6', '#06B6D4', '#10B981', '#F59E0B', '#6366F1'];
+// The product types (Drinks, Snacks, ...) live in constants/rewardCategories.ts, shared with Home's rewards row
+const CAT_DISPLAY = REWARD_CATS;
+const CAT_FALLBACK_COLORS = REWARD_CAT_FALLBACK_COLORS;
 
 function getCatCfg(
   key: string,
@@ -385,6 +384,9 @@ export default function RewardsScreen() {
   const liveGasBonusCents = liveRates?.[tier]?.gasBonusCentsPerGallon;
 
   const [activeCategory, setActiveCategory] = useState('ALL');
+  // Filters (2026-11-29, the owner): words and a points range, on top of the type chips
+  const [search, setSearch] = useState('');
+  const [band, setBand] = useState('');
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [successData, setSuccessData] = useState<any>(null);
   const [benefitModal, setBenefitModal] = useState(false);
@@ -452,8 +454,9 @@ export default function RewardsScreen() {
 
   const allItems: any[] = catalogData?.data?.data || [];
 
-  // Derive filter tabs from live data, new categories appear automatically
-  const categoryKeys = Array.from(new Set(allItems.map((i: any) => i.category).filter(Boolean))) as string[];
+  // Derive filter tabs from live data, new categories appear automatically (known types in a fixed order, then any others)
+  const rank = (k: string) => { const n = REWARD_CAT_ORDER.indexOf(k); return n < 0 ? REWARD_CAT_ORDER.length : n; };
+  const categoryKeys = (Array.from(new Set(allItems.map((i: any) => i.category).filter(Boolean))) as string[]).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const categories = [
     { key: 'ALL', label: t('customerRewards.allCategoriesLabel'), emoji: '🏷️', color: COLORS.secondary },
     { key: 'READY', label: t('customerRewards.readyNow'), emoji: '✅', color: COLORS.success },
@@ -464,7 +467,14 @@ export default function RewardsScreen() {
   const sortedItems = [...allItems].sort((a: any, b: any) => (pts >= a.pointsCost ? 0 : 1) - (pts >= b.pointsCost ? 0 : 1) || a.pointsCost - b.pointsCost);
   const readyItems = sortedItems.filter((i: any) => pts >= i.pointsCost);
   const nextItem = sortedItems.find((i: any) => pts < i.pointsCost);
-  const filtered = activeCategory === 'READY' ? readyItems : activeCategory === 'ALL' ? sortedItems : sortedItems.filter(i => i.category === activeCategory);
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const range = REWARD_POINT_BANDS.find((b) => b.key === band);
+  const matches = (i: any) => (!range || (i.pointsCost >= range.min && i.pointsCost <= range.max))
+    && (words.length === 0 || words.every((w) => `${i.title} ${i.description ?? ''}`.toLowerCase().includes(w)));
+  const byCategory = activeCategory === 'READY' ? readyItems : activeCategory === 'ALL' ? sortedItems : sortedItems.filter(i => i.category === activeCategory);
+  const filtered = byCategory.filter(matches);
+  const narrowing = words.length > 0 || !!range;
+  const clearFilters = () => { setSearch(''); setBand(''); setActiveCategory('ALL'); };
 
   // From Home's rewards row: open that reward's redeem sheet straight away when the customer can afford it
   const { redeem: redeemParam } = useLocalSearchParams<{ redeem?: string }>();
@@ -517,6 +527,8 @@ export default function RewardsScreen() {
         }}
         refreshing={isRefetching}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         onScroll={largeTitle.onScroll}
         scrollEventThrottle={largeTitle.scrollEventThrottle}
         ListHeaderComponent={
@@ -605,10 +617,33 @@ export default function RewardsScreen() {
               </Text>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={r.catRow}>
+            {allItems.length > 0 && (
+              <View style={r.searchBox}>
+                <Text style={r.searchIcon} accessibilityElementsHidden importantForAccessibility="no">🔍</Text>
+                <TextInput
+                  style={r.searchInput}
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder={t('customerRewards.searchPlaceholder')}
+                  placeholderTextColor="#9AA1AC"
+                  returnKeyType="search"
+                  autoCorrect={false}
+                  maxLength={40}
+                  accessibilityLabel={t('customerRewards.searchA11y')}
+                />
+                {search.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearch('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel={t('customerRewards.clearSearchA11y')}>
+                    <XIcon size={18} color={COLORS.textMuted} strokeWidth={2} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={r.catRow} keyboardShouldPersistTaps="handled">
               {categories.map(cat => {
                 const active = activeCategory === cat.key;
-                const count = cat.key === 'ALL' ? allItems.length : cat.key === 'READY' ? readyItems.length : allItems.filter(i => i.category === cat.key).length;
+                const inCat = cat.key === 'ALL' ? allItems : cat.key === 'READY' ? readyItems : allItems.filter(i => i.category === cat.key);
+                const count = inCat.filter(matches).length;
                 return (
                   <TouchableOpacity
                     key={cat.key}
@@ -631,6 +666,28 @@ export default function RewardsScreen() {
               })}
             </ScrollView>
 
+            {allItems.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={r.bandRow} keyboardShouldPersistTaps="handled">
+                {[{ key: '', label: t('customerRewards.pointsAny') }, ...REWARD_POINT_BANDS.map((b) => ({ key: b.key, label: t(b.labelKey, { min: (b.min).toLocaleString(), points: b.n.toLocaleString() }) }))].map((b) => {
+                  const active = band === b.key;
+                  return (
+                    <TouchableOpacity
+                      key={b.key || 'any'}
+                      style={[r.bandPill, active && r.bandPillActive]}
+                      onPress={() => { if (!active) haptic.select(); setBand(b.key); }}
+                      activeOpacity={0.75}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={t('customerRewards.pointsFilterA11y', { range: b.label })}
+                      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+                    >
+                      <Text style={[r.bandPillLabel, active && { color: '#fff' }]}>{b.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
             {catalogLoading && (
               <View style={r.loadingRow}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
@@ -643,6 +700,15 @@ export default function RewardsScreen() {
           !catalogLoading ? (
             catalogIsError ? (
               <ErrorState message={t('customerRewards.loadError')} onRetry={() => refetch()} />
+            ) : narrowing && byCategory.length > 0 ? (
+              <View style={r.emptyBox}>
+                <Text style={r.emptyEmoji}>🔍</Text>
+                <Text style={r.emptyTitle}>{t('customerRewards.noMatchTitle')}</Text>
+                <Text style={r.emptySub}>{t('customerRewards.noMatchSub')}</Text>
+                <TouchableOpacity style={r.clearBtn} onPress={clearFilters} accessibilityRole="button">
+                  <Text style={r.clearBtnText}>{t('customerRewards.clearFilters')}</Text>
+                </TouchableOpacity>
+              </View>
             ) : (
               <View style={r.emptyBox}>
                 <Text style={r.emptyEmoji}>{activeCategory === 'ALL' || activeCategory === 'READY' ? '🏷️' : getCatCfg(activeCategory, t).emoji}</Text>
@@ -840,6 +906,20 @@ const r = StyleSheet.create({
     paddingHorizontal: 6, paddingVertical: 1, minWidth: 20, alignItems: 'center',
   },
   catCountText: { color: COLORS.textMuted, fontSize: 10, fontWeight: '800' },
+
+  // Search and points chips (2026-11-29)
+  searchBox: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.white, borderRadius: 14,
+    borderWidth: 1.5, borderColor: COLORS.border, paddingHorizontal: 12, marginBottom: 12, minHeight: 46,
+  },
+  searchIcon: { fontSize: 15 },
+  searchInput: { flex: 1, fontSize: 15, color: COLORS.text, paddingVertical: 10 },
+  bandRow: { gap: 8, paddingBottom: 14, flexDirection: 'row', marginTop: -4 },
+  bandPill: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#F1F3F6' },
+  bandPillActive: { backgroundColor: COLORS.secondary },
+  bandPillLabel: { color: COLORS.text, fontSize: 12.5, fontWeight: '700' },
+  clearBtn: { marginTop: 6, backgroundColor: COLORS.secondary, borderRadius: 14, paddingHorizontal: 18, paddingVertical: 10 },
+  clearBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
 
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16, justifyContent: 'center' },
   loadingText: { color: COLORS.textMuted, fontSize: 13 },
