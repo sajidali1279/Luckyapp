@@ -1318,6 +1318,9 @@ model RedemptionCatalogItem {
   followPrice Boolean  @default(true)
   // The words that find what this reward is in the PDI item lists (2026-11-11, "frazil 12"), for what it costs the store; null = from the title
   pdiQuery    String?
+  // Deleted by HQ or the store's manager (2026-11-29). A reward never redeemed is removed for real; one customers redeemed stays only
+  // for their history (gone from every list, off, cannot be changed or turned back on).
+  deletedAt   DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

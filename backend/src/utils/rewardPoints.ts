@@ -27,7 +27,7 @@ type Db = PrismaClient | Prisma.TransactionClient;
 export async function syncRewardPoints(db: Db, labelIds: string[]): Promise<RewardPointChange[]> {
   if (!labelIds.length) return [];
   const rewards = await db.redemptionCatalogItem.findMany({
-    where: { labelId: { in: [...new Set(labelIds)] }, followPrice: true },   // own points (typed by hand) stay
+    where: { labelId: { in: [...new Set(labelIds)] }, followPrice: true, deletedAt: null },   // own points (typed by hand) stay
     select: { id: true, title: true, pointsCost: true, label: { select: { priceText: true } } },
   });
   const changes: RewardPointChange[] = [];

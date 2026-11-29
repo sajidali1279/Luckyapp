@@ -36,6 +36,7 @@ const ACTION_META: Record<string, { label: string; color: string; bg: string; ic
   // Rewards and notices
   CATALOG_ITEM_CREATE:       { label: 'Reward added',           color: PRIMARY, bg: '#1D355718', icon: '🎁' },
   CATALOG_ITEM_UPDATE:       { label: 'Reward changed',         color: PRIMARY, bg: '#1D355718', icon: '✏️' },
+  CATALOG_ITEM_DELETE:       { label: 'Reward deleted',         color: '#a51b28', bg: '#CC293618', icon: '🗑️' },
   CATALOG_POINTS_FOLLOWED_PRICE: { label: 'Reward points followed price', color: PRIMARY, bg: '#1D355718', icon: '🔗' },
   NOTICE_CREATE:             { label: 'Notice posted',          color: '#8a5300', bg: '#F4A26118', icon: '📌' },
   NOTICE_DEACTIVATE:         { label: 'Notice taken down',      color: '#5a6472', bg: '#6c757d18', icon: '⏹️' },
@@ -417,7 +418,7 @@ export default function ActivityLog() {
             ))}
           </optgroup>
           <optgroup label="── Rewards, notices & local ads ──">
-            {['CATALOG_ITEM_CREATE','CATALOG_ITEM_UPDATE','CATALOG_POINTS_FOLLOWED_PRICE','NOTICE_CREATE','NOTICE_UPDATE','NOTICE_REACTIVATE','NOTICE_DEACTIVATE','NOTICE_DELETE','PROMOTION_PUBLISH','PROMOTION_REJECT','PROMOTION_DELETE','PROMOTION_SETTINGS'].map(k => (
+            {['CATALOG_ITEM_CREATE','CATALOG_ITEM_UPDATE','CATALOG_ITEM_DELETE','CATALOG_POINTS_FOLLOWED_PRICE','NOTICE_CREATE','NOTICE_UPDATE','NOTICE_REACTIVATE','NOTICE_DEACTIVATE','NOTICE_DELETE','PROMOTION_PUBLISH','PROMOTION_REJECT','PROMOTION_DELETE','PROMOTION_SETTINGS'].map(k => (
               <option key={k} value={k}>{ACTION_META[k].label}</option>
             ))}
           </optgroup>

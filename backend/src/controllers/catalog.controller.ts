@@ -26,7 +26,7 @@ function generateCode(): string {
 // GET /catalog, active items (all authenticated)
 export async function getCatalog(req: AuthRequest, res: Response) {
   const items = await prisma.redemptionCatalogItem.findMany({
-    where: { isActive: true },
+    where: { isActive: true, deletedAt: null },
     include: { store: { select: { id: true, name: true } } },
     // fewest points first (2026-11-27, the owner), as the customer app already showed them; HQ's sort order only breaks a tie. The
     // cashier's list on the phone shows them in this order too.
@@ -51,7 +51,7 @@ export async function getAllCatalog(req: AuthRequest, res: Response) {
   const mine = await managerStores(req);
   const items = await prisma.redemptionCatalogItem.findMany({
     // A manager sees the chain's rewards and their own stores' (not another store's)
-    where: mine === null ? {} : { OR: [{ storeId: null }, { storeId: { in: mine } }] },
+    where: mine === null ? { deletedAt: null } : { deletedAt: null, OR: [{ storeId: null }, { storeId: { in: mine } }] },
     include: { store: { select: { id: true, name: true } }, label: { select: { id: true, productName: true, priceText: true, category: true } } },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
   });
@@ -150,7 +150,7 @@ export async function updateCatalogItem(req: AuthRequest, res: Response) {
   const parsed = updateRewardSchema.safeParse(req.body);
   if (!parsed.success) { refuse(res, parsed.error); return; }
   const before = await prisma.redemptionCatalogItem.findUnique({ where: { id } });
-  if (!before) { res.status(404).json({ success: false, error: 'That reward does not exist.' }); return; }
+  if (!before || before.deletedAt) { res.status(404).json({ success: false, error: 'That reward does not exist.' }); return; }
   const mine = await managerStores(req);
   const nextStore = parsed.data.storeId === undefined ? before.storeId : parsed.data.storeId;
   // A manager may change only their own stores' rewards, and cannot move one to another store or make it chain-wide
@@ -188,7 +188,7 @@ export async function updateCatalogItem(req: AuthRequest, res: Response) {
 export async function deleteCatalogItem(req: AuthRequest, res: Response) {
   const { id } = req.params;
   const before = await prisma.redemptionCatalogItem.findUnique({ where: { id } });
-  if (!before) { res.status(404).json({ success: false, error: 'That reward does not exist.' }); return; }
+  if (!before || before.deletedAt) { res.status(404).json({ success: false, error: 'That reward does not exist.' }); return; }
   if (!mayChange(await managerStores(req), before.storeId)) { res.status(403).json({ success: false, error: CHAIN_WIDE_IS_HQ }); return; }
   await prisma.redemptionCatalogItem.update({ where: { id }, data: { isActive: false } });
   if (before.isActive) {
@@ -200,6 +200,41 @@ export async function deleteCatalogItem(req: AuthRequest, res: Response) {
     });
   }
   res.json({ success: true });
+}
+
+// DELETE /catalog/:id/forever (2026-11-29, the owner: "delete unwanted catalog items"). DELETE /catalog/:id still only switches a reward
+// off (older apps call it). Same rule as changing it: HQ for chain-wide rewards, a manager for their own store's. A reward no customer ever
+// held or redeemed is removed for real; one with history is marked deleted and switched off, so customers' past redemptions keep its name.
+// Refused while a customer holds a code for it (points taken, not handed out yet): that hold must be used or run out first.
+export async function deleteCatalogItemForever(req: AuthRequest, res: Response) {
+  const { id } = req.params;
+  const before = await prisma.redemptionCatalogItem.findUnique({ where: { id } });
+  if (!before || before.deletedAt) { res.status(404).json({ success: false, error: 'That reward does not exist.' }); return; }
+  if (!mayChange(await managerStores(req), before.storeId)) { res.status(403).json({ success: false, error: CHAIN_WIDE_IS_HQ }); return; }
+  const now = new Date();
+  const held = await prisma.catalogRedemption.count({ where: { catalogItemId: id, status: 'PENDING', expiresAt: { gt: now } } });
+  if (held > 0) {
+    res.status(409).json({ success: false, error: `A customer is holding a code for ${before.title} right now. Turn it off now and delete it after the code is used or runs out (${rule('rewardHoldMinutes')} minutes at most).` });
+    return;
+  }
+  const history = await prisma.catalogRedemption.count({ where: { catalogItemId: id } });
+  let removed = false;
+  if (history === 0) {
+    try {
+      await prisma.redemptionCatalogItem.delete({ where: { id } });
+      removed = true;
+    } catch (e: any) {
+      if (e?.code !== 'P2003') throw e;   // a customer started a hold just now: keep it for their history instead
+    }
+  }
+  if (!removed) await prisma.redemptionCatalogItem.update({ where: { id }, data: { deletedAt: now, isActive: false } });
+  audit({
+    actorId: req.user!.id, actorName: req.user!.name, actorRole: req.user!.role,
+    action: 'CATALOG_ITEM_DELETE', entity: 'catalog_item', entityId: id,
+    details: { summary: `Reward deleted: ${rewardWords(before)}${removed ? '' : ` (kept in customers' history: ${history} past redemption${history === 1 ? '' : 's'})`}`, before },
+    storeId: before.storeId, storeName: before.storeId ? await storeName(before.storeId) : undefined,
+  });
+  res.json({ success: true, data: { removed, keptForHistory: !removed } });
 }
 
 // ─── Customer: initiate redemption ────────────────────────────────────────────
@@ -218,7 +253,7 @@ export async function customerInitiateRedemption(req: AuthRequest, res: Response
   ]);
 
   if (!customer) { res.status(404).json({ success: false, error: 'Customer not found' }); return; }
-  if (!item || !item.isActive) { res.status(404).json({ success: false, error: 'Reward not available' }); return; }
+  if (!item || !item.isActive || item.deletedAt) { res.status(404).json({ success: false, error: 'Reward not available' }); return; }
 
   const costInDollars = item.pointsCost / 100;
 

@@ -488,7 +488,8 @@ export const catalogApi = {
   getAll: () => api.get('/catalog/all'),
   create: (data: object) => api.post('/catalog', data),
   update: (id: string, data: object) => api.patch(`/catalog/${id}`, data),
-  delete: (id: string) => api.delete(`/catalog/${id}`),
+  delete: (id: string) => api.delete(`/catalog/${id}`),                 // switches it off
+  deleteForever: (id: string) => api.delete(`/catalog/${id}/forever`),  // deletes it (2026-11-29)
 };
 
 export const promotionsApi = {

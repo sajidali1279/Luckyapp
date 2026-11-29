@@ -303,7 +303,7 @@ export async function rewardCosts(req: AuthRequest, res: Response) {
   const scope = await storeIdsFor(req.user!);
   const cat = await getCatalog();
   const rewards = await prisma.redemptionCatalogItem.findMany({
-    where: scope ? { OR: [{ storeId: null }, { storeId: { in: scope } }] } : {},
+    where: scope ? { deletedAt: null, OR: [{ storeId: null }, { storeId: { in: scope } }] } : { deletedAt: null },
     select: { id: true, title: true, pointsCost: true, pdiQuery: true, storeId: true, isActive: true },
   });
   const set = scope ? new Set(scope) : null;
@@ -317,8 +317,8 @@ export async function rewardCosts(req: AuthRequest, res: Response) {
 export async function setRewardQuery(req: AuthRequest, res: Response) {
   const q = cleanQuery((req.body ?? {}).pdiQuery);
   if (q === undefined) { res.status(400).json({ success: false, error: 'Type the words that find it in PDI.' }); return; }
-  const r = await prisma.redemptionCatalogItem.findUnique({ where: { id: String(req.params.id) }, select: { id: true, title: true, storeId: true } });
-  if (!r) { res.status(404).json({ success: false, error: 'That reward is gone.' }); return; }
+  const r = await prisma.redemptionCatalogItem.findUnique({ where: { id: String(req.params.id) }, select: { id: true, title: true, storeId: true, deletedAt: true } });
+  if (!r || r.deletedAt) { res.status(404).json({ success: false, error: 'That reward is gone.' }); return; }
   const scope = await storeIdsFor(req.user!);
   if (!isHq(req) && !(r.storeId && inScope(scope, r.storeId))) { res.status(403).json({ success: false, error: 'Only HQ changes a reward for every store.' }); return; }
   await prisma.redemptionCatalogItem.update({ where: { id: r.id }, data: { pdiQuery: q } });

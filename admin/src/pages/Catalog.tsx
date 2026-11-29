@@ -303,6 +303,7 @@ function ChainSection({
   items,
   onEdit,
   onDelete,
+  onRemove,
   deletingId,
   emptyText = 'No items in this company yet',
 }: {
@@ -310,6 +311,7 @@ function ChainSection({
   items: CatalogItem[];
   onEdit: (item: CatalogItem) => void;
   onDelete: (item: CatalogItem) => void;
+  onRemove: (item: CatalogItem) => void;
   deletingId: string | null;
   emptyText?: string;
 }) {
@@ -382,12 +384,22 @@ function ChainSection({
                     ) : (
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button style={cs.editBtn} onClick={() => onEdit(item)}>Edit</button>
+                        {item.isActive && (
+                          <button
+                            style={cs.deleteBtn}
+                            onClick={() => onDelete(item)}
+                            disabled={deletingId === item.id}
+                          >
+                            {deletingId === item.id ? '…' : 'Deactivate'}
+                          </button>
+                        )}
                         <button
-                          style={cs.deleteBtn}
-                          onClick={() => onDelete(item)}
+                          style={cs.removeBtn}
+                          onClick={() => onRemove(item)}
                           disabled={deletingId === item.id}
+                          aria-label={`Delete ${item.title}`}
                         >
-                          {deletingId === item.id ? '…' : 'Deactivate'}
+                          Delete
                         </button>
                       </div>
                     )}
@@ -416,6 +428,7 @@ export default function CatalogPage() {
   const [showModal, setShowModal] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<CatalogItem | null>(null);
+  const [removeItem, setRemoveItem] = useState<CatalogItem | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['catalog-all'],
@@ -490,6 +503,14 @@ export default function CatalogPage() {
     onError: (e: any) => { toast.error(e.response?.data?.error || 'Failed'); setDeletingId(null); },
   });
 
+  // Delete (2026-11-29): gone from this list and the app for good. Never redeemed: removed completely; redeemed before: kept only in
+  // customers' history. DELETE /catalog/:id/forever
+  const removeMutation = useMutation({
+    mutationFn: (id: string) => catalogApi.deleteForever(id),
+    onSuccess: (_r, id) => { qc.invalidateQueries({ queryKey: ['catalog-all'] }); toast.success(`${items.find((i) => i.id === id)?.title ?? 'The reward'} was deleted.`); setDeletingId(null); },
+    onError: (e: any) => { toast.error(e.response?.data?.error || 'Could not delete it. Nothing was changed.'); setDeletingId(null); },
+  });
+
   function openCreate() { setModalItem(null); setShowModal(true); }
   function openEdit(item: CatalogItem) { setModalItem(item); setShowModal(true); }
   function handleDelete(item: CatalogItem) {
@@ -520,6 +541,22 @@ export default function CatalogPage() {
         danger
         onConfirm={() => { if (confirmItem) { setDeletingId(confirmItem.id); deleteMutation.mutate(confirmItem.id); } setConfirmItem(null); }}
         onCancel={() => setConfirmItem(null)}
+      />
+      <ConfirmModal
+        open={!!removeItem}
+        title={`Delete "${removeItem?.title ?? ''}"?`}
+        message={removeItem ? (
+          `It leaves this list and the app for good. This cannot be undone: to offer it again, add it as a new reward.`
+          + ((removeItem.redeemedTotal ?? 0) > 0
+            ? ` Customers redeemed it ${(removeItem.redeemedTotal ?? 0).toLocaleString()} time${removeItem.redeemedTotal === 1 ? '' : 's'}: those stay in their history.`
+            : '')
+          + (removeItem.isActive ? ' Only want to hide it for now? Use Deactivate instead.' : '')
+        ) : ''}
+        confirmLabel="Delete"
+        danger
+        busy={removeMutation.isPending}
+        onConfirm={() => { if (removeItem) { setDeletingId(removeItem.id); removeMutation.mutate(removeItem.id); } setRemoveItem(null); }}
+        onCancel={() => setRemoveItem(null)}
       />
       <div style={s.inner}>
 
@@ -610,6 +647,7 @@ export default function CatalogPage() {
                 items={itemsByChain(chain)}
                 onEdit={openEdit}
                 onDelete={handleDelete}
+                onRemove={setRemoveItem}
                 deletingId={deletingId}
                 emptyText={filtering ? 'No rewards match these filters.' : undefined}
               />
@@ -622,6 +660,7 @@ export default function CatalogPage() {
                 items={itemsByChain(chain)}
                 onEdit={openEdit}
                 onDelete={handleDelete}
+                onRemove={setRemoveItem}
                 deletingId={deletingId}
               />
             ))}
@@ -741,6 +780,10 @@ const cs: Record<string, React.CSSProperties> = {
   },
   deleteBtn: {
     background: '#fdf2f2', color: '#c42130', border: 'none',
+    borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13.5, fontWeight: 600,
+  },
+  removeBtn: {
+    background: '#c42130', color: '#fff', border: 'none',
     borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontSize: 13.5, fontWeight: 600,
   },
 };

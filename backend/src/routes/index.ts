@@ -32,7 +32,7 @@ import {
   hqStoreStaff,
   getMyExpiry, getCustomerExpiry, undoCustomerExpiry,
 } from '../controllers/points.controller';
-import { getCatalog, getAllCatalog, createCatalogItem, updateCatalogItem, deleteCatalogItem, customerInitiateRedemption, getMyRedemptions, cancelRedemption, getPendingRedemptionsForCustomer, confirmRedemption } from '../controllers/catalog.controller';
+import { getCatalog, getAllCatalog, createCatalogItem, updateCatalogItem, deleteCatalogItem, deleteCatalogItemForever, customerInitiateRedemption, getMyRedemptions, cancelRedemption, getPendingRedemptionsForCustomer, confirmRedemption } from '../controllers/catalog.controller';
 import {
   createOffer, getActiveOffers, updateOffer, deleteOffer, getOffersHistory, getOfferResults, setOfferImage, removeOfferImage, translateOffer,
   createBanner, getActiveBanners, deleteBanner, updateBanner,
@@ -635,7 +635,8 @@ router.get('/catalog', authenticate, getCatalog);
 router.get('/catalog/all', authenticate, requireRole(Role.STORE_MANAGER), getAllCatalog);
 router.post('/catalog', authenticate, requireRole(Role.STORE_MANAGER), createCatalogItem);
 router.patch('/catalog/:id', authenticate, requireRole(Role.STORE_MANAGER), updateCatalogItem);
-router.delete('/catalog/:id', authenticate, requireRole(Role.STORE_MANAGER), deleteCatalogItem);
+router.delete('/catalog/:id', authenticate, requireRole(Role.STORE_MANAGER), deleteCatalogItem);   // switches it off (older apps)
+router.delete('/catalog/:id/forever', authenticate, requireRole(Role.STORE_MANAGER), deleteCatalogItemForever);   // deletes it (2026-11-29)
 // Customer-initiated redemption (hold + 30-min expiry)
 router.post('/catalog/redeem', authenticate, customerInitiateRedemption);
 router.get('/catalog/my-redemptions', authenticate, getMyRedemptions);
