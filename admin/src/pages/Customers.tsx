@@ -37,12 +37,14 @@ const GREEN_TEXT = '#17663a';
 const RED_TEXT = '#a51b28';
 const AMBER_TEXT = '#8a5300';
 
-/** The problem with an amount typed as a credit, or null when it is a good one (or still empty). Mirrors the server's rule. */
+/** The problem with a credit typed in points (100 points = $1, the owner 2026-11-29), or null when it is good (or still empty).
+ *  `max` is the server's limit in dollars. */
 function creditProblem(text: string, max: number): string | null {
   const t = text.trim();
   if (t === '') return null;
-  if (!/^(\d{1,3}(\.\d{1,2})?|\.\d{1,2})$/.test(t) || !(Number(t) > 0)) return `Enter dollars and cents, from $0.01 to $${max}.`;
-  if (Number(t) > max) return `The most one report can credit is $${max}.`;
+  const maxPts = Math.round(max * 100);
+  if (!/^\d{1,5}$/.test(t) || !(Number(t) > 0)) return `Enter whole points, from 1 to ${maxPts.toLocaleString('en-US')}.`;
+  if (Number(t) > maxPts) return `The most one report can credit is ${maxPts.toLocaleString('en-US')} points ($${max}).`;
   return null;
 }
 
@@ -217,7 +219,7 @@ export default function Customers() {
 
   const limits = useLimits();   // HQ's credit limit (Settings), not a number fixed here
   const creditIssue = creditProblem(creditAmt, limits.disputeCreditMax);
-  const creditNumber = Number(creditAmt);
+  const creditNumber = Number(creditAmt) / 100;   // typed in points, sent in dollars
   const creditOk = creditAmt.trim() !== '' && creditIssue === null;
   const lastFour = deleteTarget ? deleteTarget.phone.replace(/\D/g, '').slice(-4) : '';
 
@@ -642,17 +644,17 @@ export default function Customers() {
           </div>
           <form style={s.modalForm} onSubmit={(e) => e.preventDefault()} noValidate>
             <div>
-              <label style={s.fieldLabel} htmlFor="dispute-credit">Credit to award, from $0.01 to ${limits.disputeCreditMax} (needed to approve)</label>
+              <label style={s.fieldLabel} htmlFor="dispute-credit">Points to award, from 1 to {Math.round(limits.disputeCreditMax * 100).toLocaleString('en-US')} (needed to approve)</label>
               <input
                 id="dispute-credit"
                 style={s.fieldInput}
-                inputMode="decimal"
+                inputMode="numeric"
                 value={creditAmt}
                 maxLength={6}
                 aria-invalid={!!creditIssue}
                 aria-describedby={creditIssue ? 'dispute-credit-err' : undefined}
-                onChange={e => { setCreditAmt(e.target.value.replace(/[^0-9.]/g, '')); setResolveError(''); }}
-                placeholder="e.g. 2.50 (= $2.50 in credits)"
+                onChange={e => { setCreditAmt(e.target.value.replace(/[^0-9]/g, '')); setResolveError(''); }}
+                placeholder="e.g. 250 (= $2.50)"
               />
               {creditIssue && <div id="dispute-credit-err" role="alert" style={{ ...s.errorText }}>{creditIssue}</div>}
             </div>
@@ -683,7 +685,7 @@ export default function Customers() {
                 style={{ ...s.confirmBtn, background: GREEN_TEXT, ...(!creditOk ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}
                 onClick={() => creditOk && runResolve({ id: resolveTarget.id, action: 'APPROVED', note: resolveNote, amt: creditNumber })}
                 disabled={!creditOk || resolveMutation.isPending}
-              >{creditOk ? `Approve and credit ${fmt$(creditNumber)}` : 'Approve'}</button>
+              >{creditOk ? `Approve and credit ${Number(creditAmt).toLocaleString('en-US')} points (${fmt$(creditNumber)})` : 'Approve'}</button>
             </div>
           </form>
         </Modal>

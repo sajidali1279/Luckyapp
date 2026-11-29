@@ -115,8 +115,11 @@ function Overview({ id, d, onChanged }: { id: string; d: any; onChanged: () => v
     onSuccess: () => { toast.success(c.isActive ? 'Account restricted.' : 'Account restored.'); setRestrictOpen(false); onChanged(); },
     onError: (e) => { toast.error(serverMessage(e, 'Could not change the account.')); setRestrictOpen(false); },
   });
-  const amount = Number(gAmt);
-  const gOk = gAmt.trim() !== '' && amount > 0 && amount <= limits.goodwillCreditMax && /^\d+(\.\d{1,2})?$/.test(gAmt.trim()) && gReason.trim().length > 0;
+  // Typed in points (100 points = $1, the owner 2026-11-29); the server still takes dollars
+  const gPts = Number(gAmt);
+  const amount = gPts / 100;
+  const gMaxPts = Math.round(limits.goodwillCreditMax * 100);
+  const gOk = /^\d{1,5}$/.test(gAmt.trim()) && gPts > 0 && gPts <= gMaxPts && gReason.trim().length > 0;
   const goodwill = useMutation({
     mutationFn: () => customersApi.goodwillCredit(id, amount, gReason.trim()),
     onSuccess: () => { toast.success(`${fmt$(amount)} added. They were told by push notification.`); setGAmt(''); setGReason(''); onChanged(); },
@@ -171,13 +174,13 @@ function Overview({ id, d, onChanged }: { id: string; d: any; onChanged: () => v
         </Card>
         <Card>
           <SectionTitle>Goodwill credit</SectionTitle>
-          <p style={{ margin: '-4px 0 10px', color: C.muted, fontSize: FONT.small }}>For something that is not a missing-points report: an apology, a one-off gesture. Up to ${limits.goodwillCreditMax}, with a reason they are shown.</p>
+          <p style={{ margin: '-4px 0 10px', color: C.muted, fontSize: FONT.small }}>For something that is not a missing-points report: an apology, a one-off gesture. Up to {gMaxPts.toLocaleString('en-US')} points (${limits.goodwillCreditMax}), with a reason they are shown.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <input style={{ ...INPUT, width: 100 }} inputMode="decimal" placeholder="$0.00" aria-label="Credit in dollars" value={gAmt} maxLength={5} onChange={(e) => setGAmt(e.target.value.replace(/[^0-9.]/g, ''))} />
+            <input style={{ ...INPUT, width: 100 }} inputMode="numeric" placeholder="Points" aria-label="Credit in points" value={gAmt} maxLength={5} onChange={(e) => setGAmt(e.target.value.replace(/[^0-9]/g, ''))} />
             <input style={{ ...INPUT, flex: '1 1 160px', width: 'auto' }} placeholder="Reason (required)" aria-label="Reason" value={gReason} maxLength={300} onChange={(e) => setGReason(e.target.value)} />
-            <Button variant="primary" disabled={!gOk || goodwill.isPending} onClick={() => { if (window.confirm(`Give this customer a $${amount.toFixed(2)} credit?\n\nReason: ${gReason.trim()}`)) goodwill.mutate(); }}>{goodwill.isPending ? 'Adding…' : 'Add credit'}</Button>
+            <Button variant="primary" disabled={!gOk || goodwill.isPending} onClick={() => { if (window.confirm(`Give this customer ${gPts.toLocaleString('en-US')} points ($${amount.toFixed(2)})?\n\nReason: ${gReason.trim()}`)) goodwill.mutate(); }}>{goodwill.isPending ? 'Adding…' : 'Add credit'}</Button>
           </div>
-          {gAmt.trim() !== '' && amount > limits.goodwillCreditMax && <div role="alert" style={{ color: C.danger, fontSize: FONT.small, marginTop: 6 }}>At most ${limits.goodwillCreditMax}. For a larger amount tied to a purchase, use a missing-points report.</div>}
+          {gAmt.trim() !== '' && gPts > gMaxPts && <div role="alert" style={{ color: C.danger, fontSize: FONT.small, marginTop: 6 }}>At most {gMaxPts.toLocaleString('en-US')} points. For a larger amount tied to a purchase, use a missing-points report.</div>}
         </Card>
         <CustomerPointsExpiry id={id} onChanged={onChanged} />
         <Card>
