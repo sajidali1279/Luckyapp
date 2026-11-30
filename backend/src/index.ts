@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import './utils/asyncErrors';   // failed async handlers reach the error handler (our copy of express-async-errors, 2026-11-29)
+import { listLimit } from './middleware/listLimit';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -96,6 +97,7 @@ app.use('/api/auth', limiter(15 * 60 * 1000, 150, { success: false, error: 'Too 
 app.use('/api', limiter(1 * 60 * 1000, 400, { success: false, error: 'Too many requests from this connection. Wait a minute and try again.' }));   // words, not plain text (2026-11-15)
 
 app.use(express.json({ limit: '5mb' }));
+app.use(listLimit);   // refuses lists longer than the apps ever send (zod 3 memory advisory, 2026-11-29)
 app.use(express.urlencoded({ extended: true }));
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
