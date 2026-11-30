@@ -28,6 +28,8 @@ import { addLot } from '../utils/pointLots';
 import { TX_LIMITS } from '../utils/txLimits';
 
 const SALT_ROUNDS = 12;
+// A valid bcrypt hash (cost 12) of a random value nobody knows, so checking a PIN against it takes as long as a real check
+const TIMING_DUMMY_HASH = '$2b$12$Dqh1n4rNX6lKX8lZtwU7w.VoXeQS.Kz7t.f0kUwcNZ4zCTdAGb59i';
 
 const JWT_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 7; // 7 days
 // Dev Admins and Super Admins can change rates, billing, staff and every store, and they use the admin website, which keeps
@@ -270,9 +272,10 @@ export async function login(req: Request, res: Response) {
 
   const user = await prisma.user.findUnique({ where: { phone } });
 
-  // Constant-time comparison even if user not found (prevents timing attacks)
-  const dummyHash = '$2a$12$invalidhashfortimingxxxxxxxxxxxxxxxxxxxxxxxx';
-  const pinValid = await bcrypt.compare(pin, user?.pinHash ?? dummyHash);
+  // Same time whether or not the phone has an account (or a PIN): a missing one is checked against TIMING_DUMMY_HASH, a real cost-12 hash
+  // of a random value that matches nothing. The old placeholder was not a valid hash, so bcrypt answered at once and a quick 'wrong PIN'
+  // told that the number had no account (2026-11-29).
+  const pinValid = await bcrypt.compare(pin, user?.pinHash ?? TIMING_DUMMY_HASH);
 
   if (!user || !pinValid) {
     res.status(401).json({ success: false, error: WRONG_PIN_MESSAGE });
