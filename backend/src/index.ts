@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
-import 'express-async-errors';
+import './utils/asyncErrors';   // failed async handlers reach the error handler (our copy of express-async-errors, 2026-11-29)
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
