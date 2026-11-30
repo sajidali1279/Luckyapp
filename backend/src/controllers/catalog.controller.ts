@@ -17,6 +17,7 @@ import { resolveServedBy, servedByDetails } from '../utils/servedBy';
 import { rule } from '../utils/appSettings';
 import { useLots } from '../utils/pointLots';
 import { TX_LIMITS } from '../utils/txLimits';
+import { REWARD_TYPES, withItemType } from '../utils/rewardTypes';
 
 
 function generateCode(): string {
@@ -27,12 +28,13 @@ function generateCode(): string {
 export async function getCatalog(req: AuthRequest, res: Response) {
   const items = await prisma.redemptionCatalogItem.findMany({
     where: { isActive: true, deletedAt: null },
-    include: { store: { select: { id: true, name: true } } },
+    include: { store: { select: { id: true, name: true } }, label: { select: { category: true } } },
     // fewest points first (2026-11-27, the owner), as the customer app already showed them; HQ's sort order only breaks a tie. The
     // cashier's list on the phone shows them in this order too.
     orderBy: [{ pointsCost: 'asc' }, { sortOrder: 'asc' }, { title: 'asc' }],
   });
-  res.json({ success: true, data: items });
+  // The type a linked reward shows is its shelf item's (utils/rewardTypes.ts); the item itself is not sent
+  res.json({ success: true, data: items.map((it) => { const { label: _l, categoryFollowsItem: _f, ...rest } = withItemType(it); return rest; }) });
 }
 
 // Chain-wide rewards are HQ's. A store manager may add and change rewards for their own stores only, and HQ is told (the Activity Log
@@ -65,7 +67,7 @@ export async function getAllCatalog(req: AuthRequest, res: Response) {
   const last30 = new Map(recent.map((g) => [g.catalogItemId, g._count._all]));
   res.json({
     success: true,
-    data: items.map((it) => ({ ...it, canManage: mayChange(mine, it.storeId), redeemedTotal: total.get(it.id) ?? 0, redeemed30d: last30.get(it.id) ?? 0 })),
+    data: items.map((it) => ({ ...withItemType(it), canManage: mayChange(mine, it.storeId), redeemedTotal: total.get(it.id) ?? 0, redeemed30d: last30.get(it.id) ?? 0 })),
   });
 }
 
@@ -79,8 +81,8 @@ const rewardFields = {
   isActive: z.boolean({ message: 'Active must be true or false.' }),
   chain: z.string().trim().min(1, 'Enter the company name.').max(40, 'The company name is too long (40 characters at most).'),
   // The admin form offers six; only the first three were accepted, so Groceries, Frozen Foods and Fresh Foods could never be saved
-  // The product types customers filter by (2026-11-29): DRINKS .. JERKY; IN_STORE is the old catch-all ("Other in-store")
-  category: z.enum(['DRINKS', 'ENERGY', 'COFFEE', 'SNACKS', 'CANDY', 'JERKY', 'IN_STORE', 'GAS', 'HOT_FOODS', 'GROCERIES', 'FROZEN_FOODS', 'FRESH_FOODS'], { message: 'Pick a category from the list.' }),
+  // The product types customers filter by (2026-11-29), named like the inventory's categories (utils/rewardTypes.ts); IN_STORE is "Other"
+  category: z.enum(REWARD_TYPES, { message: 'Pick a category from the list.' }),
   // null (or empty) = every store
   storeId: z.string().trim().nullable().transform((v) => v || null),
   // The Labels catalog item it is: its points follow that item's price. null (or empty) = points set by hand

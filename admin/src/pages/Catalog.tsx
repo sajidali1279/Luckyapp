@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { catalogApi, storesApi, labelsApi, pdiInvoicesApi } from '../services/api';
 import { pointsForPrice, matchReward, GOOD_MATCH, RewardMatchItem } from '../lib/rewardPoints';
-import { guessRewardType } from '../lib/rewardTypes';
+import { guessRewardType, rewardTypeForInventory } from '../lib/rewardTypes';
 import { useAuthStore } from '../store/authStore';
 import ConfirmModal from '../components/ConfirmModal';
 import ErrorState from '../components/ErrorState';
@@ -40,23 +40,27 @@ interface CatalogItem {
   label?: { id: string; productName: string; priceText: string | null; category: string | null } | null;
   /** false = points typed by hand: still linked (to see the item), but they no longer follow its price */
   followPrice?: boolean;
+  /** true = the type shown is its shelf item's category (server, 2026-11-29) */
+  categoryFollowsItem?: boolean;
 }
 type StoreOption = { id: string; name: string; city?: string };
 
-// The product types customers filter by in the app (2026-11-29; same order and words as mobile constants/rewardCategories.ts)
+// The product types customers filter by in the app, named like the inventory's categories (2026-11-29; same order and words as mobile
+// constants/rewardCategories.ts). A reward linked to a shelf item follows that item's category (lib/rewardTypes.ts).
 const CATEGORY_OPTIONS = [
-  { value: 'DRINKS',       label: '🥤 Cold drinks',     desc: 'Sodas, water, sports drinks, fountain, ice' },
-  { value: 'ENERGY',       label: '⚡ Energy drinks',   desc: 'Monster, Red Bull, Celsius and the like' },
-  { value: 'COFFEE',       label: '☕ Coffee & Frazil', desc: 'Coffee, Frazil, bottled coffee' },
-  { value: 'SNACKS',       label: '🥔 Chips & snacks',  desc: 'Chips, nuts, seeds, dips' },
-  { value: 'CANDY',        label: '🍫 Candy & sweets',  desc: 'Candy, gum, cakes, cookies, ice cream' },
-  { value: 'JERKY',        label: '🥩 Jerky',           desc: 'Jerky and meat snacks' },
-  { value: 'HOT_FOODS',    label: '🌮 Hot foods',       desc: 'Hot food items (select locations)' },
-  { value: 'GAS',          label: '⛽ Gas',             desc: 'Fuel & pump rewards' },
-  { value: 'IN_STORE',     label: '🛒 Other in-store',  desc: 'Anything that fits no type above' },
-  { value: 'GROCERIES',    label: 'Groceries',    desc: 'Grocery & packaged goods' },
-  { value: 'FROZEN_FOODS', label: 'Frozen foods',  desc: 'Frozen food items' },
-  { value: 'FRESH_FOODS',  label: 'Fresh foods',   desc: 'Fresh produce & deli items' },
+  { value: 'DRINKS',       label: '🥤 Cold Beverages', desc: 'Inventory: Cold Beverages, Soda, Water, Juice, Drinks, Fountain, Tea, Protein Drinks' },
+  { value: 'ENERGY',       label: '⚡ Energy Drinks',  desc: 'Inventory: Energy Drinks' },
+  { value: 'COFFEE',       label: '☕ Coffee',         desc: 'Inventory: Coffee, Hot Beverages' },
+  { value: 'SNACKS',       label: '🥔 Snacks',         desc: 'Inventory: Snacks, Chips, Protein Bar' },
+  { value: 'CANDY',        label: '🍫 Candy',          desc: 'Inventory: Candy, Gum, Mints, Gummies' },
+  { value: 'BAKERY',       label: '🍩 Bakery',         desc: 'Inventory: Bakery' },
+  { value: 'JERKY',        label: '🥩 Jerky',          desc: 'Inventory: Jerky' },
+  { value: 'FROZEN_FOODS', label: '🍨 Frozen',         desc: 'Inventory: Frozen' },
+  { value: 'HOT_FOODS',    label: '🌮 Hot Food',       desc: 'Inventory: Hot Food (select locations)' },
+  { value: 'GROCERIES',    label: '🛍️ Groceries',      desc: 'Inventory: Groceries, Grocery Staples' },
+  { value: 'FRESH_FOODS',  label: '🥗 Fresh Food',     desc: 'Inventory: Fresh Food' },
+  { value: 'GAS',          label: '⛽ Gas',            desc: 'Fuel & pump rewards' },
+  { value: 'IN_STORE',     label: '🛒 Other',          desc: 'Anything that fits no type above' },
 ];
 
 const KNOWN_CHAINS = ['Lucky Stop'];
@@ -111,6 +115,9 @@ function CatalogModal({
   const [find, setFind]             = useState('');
   const linked = labelId ? catalog.find(c => c.id === labelId) ?? (item?.label && item.label.id === labelId ? item.label : null) : null;
   const linkedPts = linked ? pointsForPrice(linked.priceText) : null;
+  // Linked to a shelf item whose category has a reward type: the type is the item's (the server shows it that way too)
+  const itemType = rewardTypeForInventory(linked?.category);
+  const shownCategory = itemType ?? category;
   const priceDecides = linkedPts != null && followPrice;
   const shownPts = priceDecides ? String(linkedPts) : pointsCost;
   const found = useMemo(() => {
@@ -160,7 +167,7 @@ function CatalogModal({
     if (!isHQ && !storeId) { toast.error('Pick which of your stores this reward is for'); return; }
     onSave({
       chain: finalChain,
-      category,
+      category: shownCategory,
       title: title.trim(),
       description: description.trim(),
       emoji: emoji.trim() || '🎁',
@@ -246,10 +253,10 @@ function CatalogModal({
         </Field>
 
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Category <span style={{ fontWeight: 400, color: TEXT_MUTED }}>(customers filter by it in the app{categoryPicked ? '' : '; picked from the name'})</span></div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Category <span style={{ fontWeight: 400, color: TEXT_MUTED }}>{itemType ? `(follows its item: ${linked?.category})` : `(customers filter by it in the app${categoryPicked ? '' : '; picked from the name'})`}</span></div>
           <div role="radiogroup" aria-label="Category" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {CATEGORY_OPTIONS.map(opt => (
-              <Chip key={opt.value} role="radio" selected={category === opt.value} onClick={() => { setCategory(opt.value); setCategoryPicked(true); }} title={opt.desc}>
+              <Chip key={opt.value} role="radio" selected={shownCategory === opt.value} disabled={!!itemType && shownCategory !== opt.value} onClick={() => { setCategory(opt.value); setCategoryPicked(true); }} title={opt.desc}>
                 {opt.label}
               </Chip>
             ))}
