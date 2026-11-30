@@ -1,7 +1,8 @@
 name: Checks
 
 # Type checks for the server, the admin site and the phone app, and a full admin build, on every push to main (and on a pull
-# request). A red X on a commit means one of them broke. Nothing here deploys, uses a secret or reaches a database.
+# request). A red X on a commit means one of them broke. Each job also asks npm for known CRITICAL security problems in the packages
+# that ship (2026-11-29). Nothing here deploys, uses a secret or reaches a database.
 on:
   push:
     branches: [main]
@@ -37,6 +38,9 @@ jobs:
       - name: Install
         working-directory: ./backend
         run: npm ci
+      - name: Known critical security problems in shipped packages
+        working-directory: ./backend
+        run: npm audit --omit=dev --audit-level=critical
       - name: Type check
         working-directory: ./backend
         run: npx tsc --noEmit -p tsconfig.json
@@ -54,6 +58,9 @@ jobs:
       - name: Install
         working-directory: ./admin
         run: npm ci
+      - name: Known critical security problems in shipped packages
+        working-directory: ./admin
+        run: npm audit --omit=dev --audit-level=critical
       - name: Type check and build
         working-directory: ./admin
         run: npm run build
@@ -71,6 +78,9 @@ jobs:
       - name: Install
         working-directory: ./mobile
         run: npm ci
+      - name: Known critical security problems in shipped packages
+        working-directory: ./mobile
+        run: npm audit --omit=dev --audit-level=critical
       - name: Type check
         working-directory: ./mobile
         run: npx tsc --noEmit
