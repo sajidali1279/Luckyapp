@@ -1158,7 +1158,7 @@ export async function resetPin(req: Request, res: Response) {
 
   let payload: { phone: string; purpose: string; pv?: string };
   try {
-    payload = jwt.verify(resetToken, process.env.JWT_SECRET!) as { phone: string; purpose: string; pv?: string };
+    payload = jwt.verify(resetToken, process.env.JWT_SECRET!, { algorithms: ['HS256'] }) as { phone: string; purpose: string; pv?: string };
   } catch {
     res.status(400).json({ success: false, error: 'Reset token is invalid or expired' });
     return;
