@@ -4,7 +4,7 @@
   "description": "Lucky Stop App - Backend API",
   "main": "dist/index.js",
   "scripts": {
-    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "dev": "node --watch -r ts-node/register/transpile-only src/index.ts",
     "build": "prisma generate && prisma migrate resolve --applied 20260610000000_add_job_openings || true && prisma migrate resolve --applied 20260612000000_add_scanned_products || true && prisma migrate resolve --applied 20260612200000_add_hot_food_category || true && prisma migrate deploy && tsc",
     "start": "node dist/index.js",
     "postinstall": "prisma generate",
@@ -47,6 +47,6 @@
   },
   "devDependencies": {
     "prisma": "^5.22.0",
-    "ts-node-dev": "^2.0.0"
+    "ts-node": "^10.9.2"
   }
 }
