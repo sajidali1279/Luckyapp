@@ -475,6 +475,8 @@ export default function Transactions() {
   // What the confirmation dialog says: who, how much, why it was flagged, and exactly what will happen.
   const dTx = decision?.tx;
   const dFlags = [...new Set((decision?.lines ?? (dTx ? [dTx] : [])).flatMap((t: any) => parseFlags(t.fraudFlags)))];
+  // The customer's own receipt scan is never rejected without a reason: they see it in the app (the server asks for it too, 2026-12-06)
+  const dScanReject = dFlags.includes('RECEIPT_SCAN') && (decision?.kind === 'REJECT_FLAGGED' || decision?.kind === 'REJECT_SALE');
   const dLines: any[] = decision?.lines ?? (dTx ? [dTx] : []);
   const dCredit = dLines.reduce((n, t) => n + Number(t.pointsAwarded || 0) + Number(t.gasBonusPoints || 0), 0);
   const dCopy = decision ? {
@@ -764,9 +766,9 @@ export default function Transactions() {
         // being extended for Void, the same headingLevel prop LB3 used to fix the identical pattern elsewhere.
         headingLevel="h2"
         withInput={decision?.kind === 'REJECT_PENDING' || decision?.kind === 'REJECT_FLAGGED' || decision?.kind === 'VOID' || decision?.kind === 'REJECT_SALE' || decision?.kind === 'REJECT_SALE_PENDING'}
-        inputRequired={decision?.kind === 'VOID'}
-        inputLabel={decision?.kind === 'VOID' ? 'Reason (required)' : 'Reason (optional)'}
-        inputPlaceholder={decision?.kind === 'VOID' ? 'Why this sale is being undone' : 'Kept in the activity log; the customer is told it too'}
+        inputRequired={decision?.kind === 'VOID' || dScanReject}
+        inputLabel={decision?.kind === 'VOID' ? 'Reason (required)' : dScanReject ? 'Reason (required: the customer sees it in the app)' : 'Reason (optional)'}
+        inputPlaceholder={decision?.kind === 'VOID' ? 'Why this sale is being undone' : dScanReject ? 'What the customer reads, e.g. This receipt already earned points at the register' : 'Kept in the activity log; the customer is told it too'}
         onConfirm={confirmDecision}
         onCancel={() => setDecision(null)}
       />

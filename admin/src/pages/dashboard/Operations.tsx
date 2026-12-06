@@ -306,7 +306,8 @@ const STORE_VIEWS = ['board', 'table'] as const;
 
 // ── Review feed: decide on flagged and pending transactions without leaving the page ──
 
-interface Decision { id: string; kind: 'APPROVE' | 'REJECT'; flagged: boolean; who: string; amount: number; store: string }
+// scan: the customer's own receipt scan, which is never rejected without a reason (they see it in the app, 2026-12-06)
+interface Decision { id: string; kind: 'APPROVE' | 'REJECT'; flagged: boolean; who: string; amount: number; store: string; scan: boolean; reason?: string }
 
 function ReviewFeed() {
   const qc = useQueryClient();
@@ -327,8 +328,8 @@ function ReviewFeed() {
     ['feed', 'platform-summary', 'transactions-pending-count', 'all-transactions', 'store-health', 'platform-compare'].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
   };
   const mutation = useMutation({
-    mutationFn: ({ id, kind, flagged: isFlagged }: Decision): Promise<AxiosResponse> =>
-      isFlagged ? pointsApi.reviewFlagged(id, kind) : pointsApi.reject(id),
+    mutationFn: ({ id, kind, flagged: isFlagged, reason }: Decision): Promise<AxiosResponse> =>
+      isFlagged ? pointsApi.reviewFlagged(id, kind, reason) : pointsApi.reject(id, reason),
     onSuccess: (_r, d) => toast.success(d.kind === 'APPROVE' ? 'Approved. Points credited.' : 'Rejected.'),
     // The server says why (over $800, no receipt yet, already handled by someone else); the lists reload either way.
     onError: (e) => toast.error(serverMessage(e, 'That did not go through. Try again.')),
@@ -360,10 +361,14 @@ function ReviewFeed() {
         confirmLabel={decision?.kind === 'APPROVE' ? 'Approve' : 'Reject'}
         danger={decision?.kind === 'REJECT'}
         busy={mutation.isPending}
-        onConfirm={() => {
+        withInput={decision?.kind === 'REJECT'}
+        inputRequired={decision?.kind === 'REJECT' && decision.scan}
+        inputLabel={decision?.scan ? 'Reason (required: the customer sees it in the app)' : 'Reason (optional)'}
+        inputPlaceholder={decision?.scan ? 'What the customer reads, e.g. This receipt already earned points at the register' : 'Kept in the activity log; the customer is told it too'}
+        onConfirm={(value) => {
           if (!decision || sending.current) return;
           sending.current = true;
-          mutation.mutate(decision, { onSettled: () => { sending.current = false; setDecision(null); } });
+          mutation.mutate({ ...decision, reason: value?.trim() || undefined }, { onSettled: () => { sending.current = false; setDecision(null); } });
         }}
         onCancel={() => setDecision(null)}
       />, document.body)}
@@ -385,7 +390,7 @@ function ReviewFeed() {
                 const isFlagged = tx.status === 'FLAGGED';
                 const who = tx.customer?.name || tx.customer?.phone || 'the customer';
                 const flags = parseFlags(tx.fraudFlags);
-                const dec = (kind: 'APPROVE' | 'REJECT'): Decision => ({ id: tx.id, kind, flagged: isFlagged, who, amount: tx.purchaseAmount, store: tx.store?.name ?? 'the store' });
+                const dec = (kind: 'APPROVE' | 'REJECT'): Decision => ({ id: tx.id, kind, flagged: isFlagged, who, amount: tx.purchaseAmount, store: tx.store?.name ?? 'the store', scan: flags.includes('RECEIPT_SCAN') });
                 return (
                   <div key={tx.id} style={{ ...s.recentRow, background: isFlagged ? '#fff8f8' : undefined }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
