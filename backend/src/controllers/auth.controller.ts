@@ -91,7 +91,14 @@ export async function claimPinTry(phone: string): Promise<string | null> {
   let lockedNow: { id: string; es: boolean } | null = null;
   const msg = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<{ id: string; language: string | null }[]>`SELECT id, language FROM "users" WHERE phone = ${phone} FOR UPDATE`;
-    if (!rows.length) return null;
+    if (!rows.length) {
+      // A number with no account makes the same database calls as a wrong PIN on a real one (the last writes nothing), so how long
+      // sign-in takes does not tell whether the number has an account (2026-12-06; the PIN check itself was evened out 2026-11-29)
+      await checkLockout(phone, tx);
+      await recordFailure(phone, tx);
+      await tx.user.updateMany({ where: { phone }, data: { failedLoginAttempts: 0 } });
+      return null;
+    }
     const locked = await checkLockout(phone, tx);
     if (locked) return locked;
     if (await recordFailure(phone, tx)) lockedNow = { id: rows[0].id, es: rows[0].language === 'es' };
