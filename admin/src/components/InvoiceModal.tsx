@@ -4,12 +4,12 @@ import { TEXT_MUTED, PRIMARY } from '../lib/theme';
 import { BillNotes, fmt$, fmtPct } from '../utils/billingFormat';
 import { useDialog } from '../hooks/useDialog';
 
-// periodStart/periodEnd are plain 'YYYY-MM-DD' calendar dates (the server's periodFirstDay/periodLastDay) — the date already IS the
-// store's day, with no time or zone attached, so it must be read literally (noon-UTC anchor, shown in UTC — the same technique
+// periodStart/periodEnd are plain 'YYYY-MM-DD' calendar dates (the server's periodFirstDay/periodLastDay), the date already IS the
+// store's day, with no time or zone attached, so it must be read literally (noon-UTC anchor, shown in UTC, the same technique
 // admin/src/lib/storeDates.ts uses for a bare day key). Building it with `new Date(str)` and then asking for it back in Central time
 // double-converts a date that was never a timestamp, landing a day early ("Aug 31" for what is really September's first day) for
 // anyone not already on the UTC-minus-0 line. The issue date (record.createdAt) IS a real timestamp, so it alone reads on the
-// STORE's calendar (Central time) — never the browser's own zone, wherever the admin is opened.
+// STORE's calendar (Central time), never the browser's own zone, wherever the admin is opened.
 const CHICAGO = 'America/Chicago';
 const dayKeyShort = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); };
 const dayKeyShortYear = (key: string) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
@@ -24,7 +24,7 @@ export default function InvoiceModal({ record, period, onClose }: { record: any;
   useDialog(true, ref, onClose, false);
 
   // Manual/CUSTOM charges store `{ description }` in notes, not the full
-  // compound BillNotes breakdown — keep both shapes straight so we don't
+  // compound BillNotes breakdown, keep both shapes straight so we don't
   // read categories/txCount/etc. off a record that never had them.
   const isManualCharge = record.billingType === 'CUSTOM';
   const n: BillNotes | null = isManualCharge ? null : record.notes;
@@ -37,7 +37,7 @@ export default function InvoiceModal({ record, period, onClose }: { record: any;
     ? `${dayKeyShort(n.periodStart)} to ${dayKeyShortYear(n.periodEnd)}`
     : period;
 
-  // Fixed the moment the bill was made (record.createdAt never changes), not derived from "now" or from periodEnd — so re-opening
+  // Fixed the moment the bill was made (record.createdAt never changes), not derived from "now" or from periodEnd, so re-opening
   // the same invoice next month always shows the same issue date.
   const issueDate = longDayYear(new Date(record.createdAt ?? n?.periodEnd ?? Date.now()));
 
@@ -155,7 +155,7 @@ export default function InvoiceModal({ record, period, onClose }: { record: any;
               )}
               {/* The Amount column is only ever what the store owes (the platform fee): the customer's cashback is real money too, but the
                   store pays it out to the customer directly through the app, not to Lucky Stop, so it is shown for context (why the fee
-                  is what it is) and never added into a line's own Amount — the lines have to add to the total below them. */}
+                  is what it is) and never added into a line's own Amount, the lines have to add to the total below them. */}
               {n && n.categories && n.categories.length > 0
                 ? n.categories.map((cat) => (
                     <TableRow key={cat.category}>

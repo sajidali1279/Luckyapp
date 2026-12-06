@@ -271,7 +271,7 @@ export default function Offers() {
     queryKey: ['offers-history'], queryFn: () => offersApi.getHistory(), enabled: showHistory || mainTab === 'calendar',
   });
   // getAccessible() avoids a pointless 403 for Store Manager (getAll() is
-  // SuperAdmin+ only) — the store picker this feeds is already hidden for
+  // SuperAdmin+ only), the store picker this feeds is already hidden for
   // that role, but there's no reason to fire a call guaranteed to fail.
   const { data: storesData } = useQuery({ queryKey: ['accessible-stores'], queryFn: () => storesApi.getAccessible() });
   // Store managers' requests waiting for HQ (the Requests tab's count; the panel shares this list)

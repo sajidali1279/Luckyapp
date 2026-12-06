@@ -1,4 +1,4 @@
-// Every page the Command Palette can jump to, and who may see it. Mirrors AppSidebar.tsx's own groups and role checks — kept as a
+// Every page the Command Palette can jump to, and who may see it. Mirrors AppSidebar.tsx's own groups and role checks, kept as a
 // separate, parallel list on purpose (not a shared data source AppSidebar.tsx renders from) so this new feature cannot regress the
 // sidebar's own already-tested markup. If a route or its role gate changes in AppSidebar.tsx, change it here too.
 import type { LucideIcon } from 'lucide-react';

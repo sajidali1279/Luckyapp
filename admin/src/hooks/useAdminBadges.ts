@@ -69,7 +69,7 @@ export function useAdminBadges() {
 export type AdminBadges = ReturnType<typeof useAdminBadges>;
 export type BadgeKey = keyof AdminBadges;
 
-/** Singular and plural wording for a bell popover or similar summary — written out, not guessed by adding "s" (category/categories). */
+/** Singular and plural wording for a bell popover or similar summary, written out, not guessed by adding "s" (category/categories). */
 export const BADGE_LABELS: Record<BadgeKey, { one: string; many: string }> = {
   transactionsPendingCount: { one: 'transaction needs a decision', many: 'transactions need a decision' },
   disputesPendingCount: { one: 'missing-points report to review', many: 'missing-points reports to review' },

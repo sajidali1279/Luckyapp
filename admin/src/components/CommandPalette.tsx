@@ -25,7 +25,7 @@ interface Props {
 }
 
 // Ctrl/Cmd+K from anywhere: jump to any page this role can see, or straight to a customer or staff record by name or phone. Reaches
-// every page, not only the Dashboard, where the same kind of search lived before (components/GlobalSearch.tsx, still there — this is
+// every page, not only the Dashboard, where the same kind of search lived before (components/GlobalSearch.tsx, still there, this is
 // the same idea, everywhere).
 export default function CommandPalette({ open, onClose }: Props) {
   const navigate = useNavigate();
@@ -77,7 +77,7 @@ export default function CommandPalette({ open, onClose }: Props) {
       return [...pinned, ...recent, ...navRows];
     }
     // Both params: highlightId alone would only ever work if that customer happened to already be on page 1 of the unfiltered list
-    // (the page is not scoped to one customer on its own) — the search narrows the list down to them, highlightId then scrolls to
+    // (the page is not scoped to one customer on its own), the search narrows the list down to them, highlightId then scrolls to
     // and pulses the right card once it renders.
     const customerRows: Row[] = active ? customerResults.map((c: any) => ({
       kind: 'customer' as const, key: 'cust-' + c.id,

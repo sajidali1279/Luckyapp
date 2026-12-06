@@ -171,7 +171,7 @@ export function AppSidebar() {
   } = badges;
 
   // Pinned pages (from the command palette, Shift+Enter) and pages opened recently through it. Both are
-  // looked up in navItems.ts's own list purely for their icon/label/badgeKey — the icons and role-gating
+  // looked up in navItems.ts's own list purely for their icon/label/badgeKey, the icons and role-gating
   // for the sidebar's own regular groups below stay hand-written here on purpose (see navItems.ts's own
   // comment); this only reuses it as a lookup table so a pinned page shows the same icon it does elsewhere.
   const { pinned, togglePin } = usePinnedPages();

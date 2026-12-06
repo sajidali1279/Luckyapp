@@ -23,7 +23,7 @@ export default function CombinedInvoiceModal({ inv, onClose }: { inv: any; onClo
   const grandTotal = stores.reduce((sum: number, r: any) => sum + ((r.notes as BillNotes | null)?.totalAmountOwed ?? r.amount), 0);
 
   // The issue date is fixed to when the EARLIEST bill in this period was made (each store's own record.createdAt never changes),
-  // not "now" — a combined invoice printed twice on different days should not print two different issue dates. Period days are
+  // not "now", a combined invoice printed twice on different days should not print two different issue dates. Period days are
   // read on the store calendar (Central time), not the browser's own zone, so this always says "Sep 1 – Sep 30" for September
   // regardless of where the admin is opened.
   const CHICAGO = 'America/Chicago';

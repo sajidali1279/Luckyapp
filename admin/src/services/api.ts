@@ -13,7 +13,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Auto-logout on 401 — clears auth state and redirects to login
+// Auto-logout on 401, clears auth state and redirects to login
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -368,7 +368,7 @@ export const missingApi = {
 export const storesApi = {
   getAll: () => api.get('/stores'),
   // SuperAdmin+ only. For any store-filter UI a Store Manager might also
-  // reach, use getAccessible() instead — it returns everything for
+  // reach, use getAccessible() instead, it returns everything for
   // SuperAdmin+ but scopes down to just the caller's own store(s) for a
   // Store Manager, so the same query works for both without branching.
   getAccessible: () => api.get('/stores/accessible'),

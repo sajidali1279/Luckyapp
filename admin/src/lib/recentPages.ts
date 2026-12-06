@@ -28,7 +28,7 @@ export function pushRecent(to: string) {
     localStorage.setItem(RECENTS_KEY, JSON.stringify(next));
     cachedRaw = null; // force the next readRecents() to re-parse instead of returning the stale cache
   } catch { /* storage unavailable, quietly skip remembering */ }
-  // Tell this tab's own listeners by hand — a localStorage write never raises the "storage" event in the
+  // Tell this tab's own listeners by hand, a localStorage write never raises the "storage" event in the
   // same tab that made it, only in other tabs.
   window.dispatchEvent(new Event('admin-recent-pages-changed'));
 }

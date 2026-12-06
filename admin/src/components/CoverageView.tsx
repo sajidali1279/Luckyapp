@@ -23,7 +23,7 @@ interface CoverageLabel {
 }
 
 // Cross-store view: one row per catalog item, showing how many of the chain's
-// stores have it and — expanded — exactly which ones and in what state. The
+// stores have it and, expanded, exactly which ones and in what state. The
 // "Push to All" button closes the gap that made adding a new item to every
 // store a 12-trip manual chore through the By Store dropdown.
 export default function CoverageView() {
@@ -133,7 +133,7 @@ export default function CoverageView() {
   }
 
   // Only stores where the selected item's status is 'new' or 'needs_reprint'
-  // go into the queue — a store that's already printed and up to date at the
+  // go into the queue, a store that's already printed and up to date at the
   // current price gets skipped automatically, not reprinted for no reason.
   function startBulkPrint() {
     const groups = new Map<string, BulkPrintStoreGroup>();

@@ -74,7 +74,7 @@ function notMarkedText(n: NotMarked): string {
   return `${name} was printed at $${n.printedPrice} but this store's price is ${n.currentPrice == null ? 'not set' : `$${n.currentPrice}`}, so it stays in the queue.`;
 }
 
-// Sentinel for the "Uncategorized" filter option — distinct from '' (no filter).
+// Sentinel for the "Uncategorized" filter option, distinct from '' (no filter).
 const UNCATEGORIZED = '__uncategorized__';
 
 export default function StoreLabelsPanel() {
@@ -298,7 +298,7 @@ export default function StoreLabelsPanel() {
     setQuantities(prev => ({ ...prev, [storeLabelId]: Math.max(1, Math.min(999, qty || 1)) }));
   }
 
-  // "Not added" rows have no storeLabelId and no checkbox at all — select-all
+  // "Not added" rows have no storeLabelId and no checkbox at all, select-all
   // only ever targets the rows that are actually selectable.
   const selectable = (list: StoreLabel[]) => list.filter((i): i is StoreLabel & { storeLabelId: string } => !!i.storeLabelId && i.status !== 'needs_price');
   const selectableFilteredItems = selectable(filteredItems);

@@ -55,7 +55,7 @@ export default function InventoryAnalytics() {
   const [category, setCategory] = useState('');
   const [tab, setTab] = useState<Tab>('orders');
 
-  // Stores list for filter — getAccessible() scopes to just a Store
+  // Stores list for filter, getAccessible() scopes to just a Store
   // Manager's own store instead of 403ing (getAll() is SuperAdmin+ only).
   const { data: storesData } = useQuery({
     queryKey: ['accessible-stores'],

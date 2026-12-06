@@ -16,7 +16,7 @@ interface Notice {
 
 /**
  * `storeId` narrows to notices relevant to one store (chain-wide + that store's own).
- * Leave it unset to show any active notice regardless of store — for pages like
+ * Leave it unset to show any active notice regardless of store, for pages like
  * the Dashboard that have no single "current store" context (DevAdmin/SuperAdmin
  * oversee every store at once).
  */

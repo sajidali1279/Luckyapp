@@ -56,8 +56,8 @@ enum RequestStatus {
 }
 
 enum Role {
-  DEV_ADMIN    // Developer (you) — full access + billing
-  SUPER_ADMIN  // LuckyStop HQ — all stores, offers, banners
+  DEV_ADMIN    // Developer (you), full access + billing
+  SUPER_ADMIN  // LuckyStop HQ, all stores, offers, banners
   STORE_MANAGER // Per-store management
   EMPLOYEE     // Scan QR, upload receipt, grant points
   CUSTOMER     // Mobile app user
@@ -72,7 +72,7 @@ enum BillingType {
 
 enum TransactionStatus {
   PENDING    // Waiting for receipt upload
-  FLAGGED    // Suspicious — receipt uploaded but points held for manager review
+  FLAGGED    // Suspicious, receipt uploaded but points held for manager review
   APPROVED   // Points granted
   REJECTED   // Rejected by admin/auto
   VOIDED     // Was APPROVED; undone after the fact, the credited points clawed back
@@ -124,7 +124,7 @@ enum OrderItemPriority {
 }
 
 enum OrderListStatus {
-  OPEN    // Active — manager is building this list
+  OPEN    // Active, manager is building this list
   CLOSED  // Order placed / delivered
 }
 
@@ -181,7 +181,7 @@ enum Tier {
 
 enum PromoStatus {
   PENDING    // Customer submitted, awaiting DevAdmin review
-  APPROVED   // DevAdmin published — visible to all customers
+  APPROVED   // DevAdmin published, visible to all customers
   REJECTED   // DevAdmin rejected
 }
 
@@ -203,7 +203,7 @@ model User {
   // Refer a friend (2026-10-09): the code this customer shares; made the first time they open Invite friends
   referralCode    String?  @unique
 
-  // Auth — phone + PIN
+  // Auth, phone + PIN
   pinHash         String?
   pinHistory      String[] // last 3 PIN hashes (prevent reuse)
   isProfileComplete Boolean @default(false)
@@ -241,7 +241,7 @@ model User {
   // Profile (which calls the same confirm action age21Confirmed uses).
   age21Declined   Boolean  @default(false)
 
-  // Multi-store manager flag — when true, STORE_MANAGER bypasses per-store access check
+  // Multi-store manager flag, when true, STORE_MANAGER bypasses per-store access check
   allStoresAccess      Boolean  @default(false)
 
   // Fraud / restriction
@@ -329,7 +329,7 @@ model Store {
   hotFoodEnabled    Boolean  @default(true)
   hotFoodAutoCancelMinutes Int?   // this store's "cancel an order nobody accepts after" (2026-11-15); null = the chain's (Settings)
 
-  // Standing order instructions — shown to whoever opens the store's order list
+  // Standing order instructions, shown to whoever opens the store's order list
   // (admin web or mobile), persists across list close/auto-reopen cycles
   orderInstructions String?
 
@@ -350,7 +350,7 @@ model Store {
 
   // Gas prices (updated daily by admins). Each commodity tracks its own
   // updatedAt so mobile can show a "change needed" indicator independently
-  // for gas vs diesel — a diesel-only price edit shouldn't flag gas as changed.
+  // for gas vs diesel, a diesel-only price edit shouldn't flag gas as changed.
   gasPricePerGallon      Float?
   dieselPricePerGallon   Float?
   gasPriceUpdatedAt      DateTime?
@@ -505,7 +505,7 @@ model PointsTransaction {
   purchaseAmount  Float
   pointsAwarded   Float             // cashback credited to customer
   devCut          Float             // dev's cut of cashback issued (taken at grant time)
-  storeCost       Float             // full cashback issued — store bears this cost
+  storeCost       Float             // full cashback issued, store bears this cost
   cashbackRate    Float             @default(0.05) // rate used at time of grant
   category        ProductCategory   @default(OTHER)
   status          TransactionStatus @default(PENDING)
@@ -681,8 +681,8 @@ model Offer {
   type        OfferType   @default(ALL_STORES)
   storeId     String?
   category    ProductCategory?
-  bonusRate              Float?  // bonus for ALL tiers equally — OR max value when tierBonusRates is set (used for ordering)
-  tierBonusRates         Json?   // per-tier bonus override: {"BRONZE": 0.03, "GOLD": 0.01, ...} — wins over bonusRate per tier
+  bonusRate              Float?  // bonus for ALL tiers equally, OR max value when tierBonusRates is set (used for ordering)
+  tierBonusRates         Json?   // per-tier bonus override: {"BRONZE": 0.03, "GOLD": 0.01, ...}, wins over bonusRate per tier
   gasBonusCentsPerGallon Float?  // ¢/gallon bonus for GAS/DIESEL offers (used instead of bonusRate when in per-gallon mode)
   // An all-category promotion pays on gas and diesel sales only when this is on (2026-11-15, the owner: fuel margins are thin).
   // Off by default; a Gas or Diesel promotion ignores it (utils/offerPick.ts).
@@ -804,23 +804,23 @@ enum LabelTemplate {
   PREMIUM
 }
 
-// The chain-wide catalog fact — name, barcode, template, and a BASE price.
+// The chain-wide catalog fact, name, barcode, template, and a BASE price.
 // Per-store pricing and per-store print status live on StoreLabel, not
-// here — a store's effective price is always
+// here, a store's effective price is always
 // storeLabel?.priceText ?? label.priceText (see resolveEffectivePrice).
 model Label {
   id               String        @id @default(uuid())
   productName      String
-  priceText        String?       // was required — null means "known product, price not set yet" (e.g. created by a scan, not a human)
+  priceText        String?       // was required, null means "known product, price not set yet" (e.g. created by a scan, not a human)
   brand            String?       // parity with ScannedProduct.brand, carried through on sync
   dealText         String?       // chain-wide only, not store-overridable (see design spec for why)
-  barcode          String?       // the physical product's own barcode (UPC/EAN/etc) for order lookups — independent of priceText/dealText
-  category         String?       // freeform, same approval pipeline as Order List/Stock Request (OrderCategory) — not constrained by an enum here
+  barcode          String?       // the physical product's own barcode (UPC/EAN/etc) for order lookups, independent of priceText/dealText
+  category         String?       // freeform, same approval pipeline as Order List/Stock Request (OrderCategory), not constrained by an enum here
   template         LabelTemplate @default(CLASSIC_RED_BLACK)
   designId         String?       // an HQ-made design (2026-11-21, LabelDesign); when set it is used instead of template
   textScale        Float?        // this item's text a bit smaller or bigger than its design says (0.7 to 1.4; null = as the design)
   dealHiddenInApp  Boolean       @default(false) // a label's deal shows in the customer app's Today's Deals at stores that carry it, unless HQ hides it
-  createdByStoreId String?       // which store first created this catalog entry — history only, no longer drives print-queue membership
+  createdByStoreId String?       // which store first created this catalog entry, history only, no longer drives print-queue membership
   createdById      String?       // which user created this. Set once at creation, never changed by edits.
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
@@ -884,7 +884,7 @@ model DealSticker {
   @@map("deal_stickers")
 }
 
-// One store's own copy of a catalog Label — an optional price override and
+// One store's own copy of a catalog Label, an optional price override and
 // its own independent print status. priceText null = inherit Label's base
 // price. printedAt null = this store still needs to print it.
 model StoreLabel {
@@ -892,9 +892,9 @@ model StoreLabel {
   labelId           String
   storeId           String
   priceText         String?
-  overrideExpiresAt DateTime? // when set, the price-expiry cron auto-reverts this override back to the base price once it passes — meaningless without priceText also set, cleared whenever priceText is
+  overrideExpiresAt DateTime? // when set, the price-expiry cron auto-reverts this override back to the base price once it passes, meaningless without priceText also set, cleared whenever priceText is
   printedAt         DateTime?
-  everPrinted       Boolean   @default(false) // set once, true forever — printedAt alone resets on every reprint-triggering edit, so this is the only way to tell "never printed" (new) apart from "was printed, now stale" (needs reprint)
+  everPrinted       Boolean   @default(false) // set once, true forever, printedAt alone resets on every reprint-triggering edit, so this is the only way to tell "never printed" (new) apart from "was printed, now stale" (needs reprint)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -967,7 +967,7 @@ model BillingRecord {
 model ReceiptToken {
   id        String    @id @default(uuid())
   storeId   String
-  txRef     String    // POS transaction reference — prevents duplicate QR generation
+  txRef     String    // POS transaction reference, prevents duplicate QR generation
   total     Float
   items     String    // JSON: [{category: ProductCategory, amount: number}]
   usedBy    String?   // customer userId who claimed it
@@ -1581,7 +1581,7 @@ model TierBenefitClaim {
   @@map("tier_benefit_claims")
 }
 
-// ─── Order List — Procurement Ticketing System ───────────────────────────────
+// ─── Order List, Procurement Ticketing System ───────────────────────────────
 //
 //  OrderList       = one purchase-order session per store (OPEN until closed)
 //  OrderListItem   = line items inside a list
@@ -1594,7 +1594,7 @@ model TierBenefitClaim {
 model OrderList {
   id          String          @id @default(uuid())
   storeId     String
-  // Auto-generated readable name: "Lucky Stop 9 — May 23, 2026"
+  // Auto-generated readable name: "Lucky Stop 9, May 23, 2026"
   name        String
   status      OrderListStatus @default(OPEN)
   openedById  String
@@ -1810,7 +1810,7 @@ model HotFoodOrderItem {
   id            String  @id @default(uuid())
   orderId       String
   menuItemId    String? // null when ordered from catalog item
-  catalogItemId String? // set when ordered from catalog item (no FK — name/price are snapshotted)
+  catalogItemId String? // set when ordered from catalog item (no FK, name/price are snapshotted)
   comboId       String? // set when ordered as a combo (no FK, the name with the drink and the price are snapshotted)
   drink         String? // the drink the customer chose for a combo (utils/hotFoodCombos.ts DRINKS)
   options       Json?   // the size and add-ons chosen (2026-11-14): { size, addOns: [names] }; the name says them too

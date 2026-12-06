@@ -27,7 +27,7 @@ function readPinned(): string[] {
 function writePinned(next: string[]) {
   try { localStorage.setItem(PINNED_KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
   // Same-tab subscribers (useSyncExternalStore below) don't hear about a localStorage write in their own
-  // tab — only other tabs get the native "storage" event — so tell this tab's own listeners by hand.
+  // tab, only other tabs get the native "storage" event, so tell this tab's own listeners by hand.
   window.dispatchEvent(new Event('admin-pinned-pages-changed'));
 }
 

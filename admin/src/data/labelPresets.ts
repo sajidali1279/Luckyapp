@@ -1,7 +1,7 @@
 // Common gas-station drinks & chips with realistic Texas convenience-store
-// pricing (researched Aug 2026 — Dallas 7-Eleven, gas-station energy drink
+// pricing (researched Aug 2026, Dallas 7-Eleven, gas-station energy drink
 // and chip pricing surveys) to speed up building a store's first label batch.
-// Prices are starting points, not live data — always editable per label.
+// Prices are starting points, not live data, always editable per label.
 export interface LabelPreset {
   name: string;
   category: 'Drinks' | 'Chips & Snacks';
