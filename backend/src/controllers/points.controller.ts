@@ -573,7 +573,7 @@ export async function getMyTransactions(req: AuthRequest, res: Response) {
   const skip = (pageNo - 1) * perPage;
 
   // Not a sale still waiting for its photo, nor a cancelled one (2026-10-18); and only the fields the customer's history uses: never
-  // the review flags, the platform fee, the receipt fingerprint, a void reason or the staff's notes.
+  // the review flags, the platform fee, the receipt fingerprint, a void reason or the staff's notes (a reject reason is: the reviewer writes it for them).
   const mine: Prisma.PointsTransactionWhereInput = { customerId: req.user!.id, ...SHOWN };
   const [transactions, total] = await prisma.$transaction([
     prisma.pointsTransaction.findMany({
@@ -584,7 +584,7 @@ export async function getMyTransactions(req: AuthRequest, res: Response) {
       select: {
         id: true, storeId: true, purchaseAmount: true, pointsAwarded: true, gasBonusPoints: true, cashbackRate: true, category: true, status: true,
         isGas: true, gasGallons: true, gasPricePerGallon: true, receiptImageUrl: true, offerId: true, offerCashback: true, challengeId: true,
-        referralId: true, rewardForSaleId: true, saleId: true, createdAt: true, updatedAt: true, voidedAt: true,
+        referralId: true, rewardForSaleId: true, saleId: true, createdAt: true, updatedAt: true, voidedAt: true, rejectReason: true,   // the reviewer's reason, written for the customer
         store: { select: { name: true } }, challenge: { select: { title: true, titleEs: true, kind: true } },   // a reward line names its challenge (kind WINBACK: a gift)
       },
     }),
@@ -604,6 +604,18 @@ function parseRejectReason(body: unknown): { reason?: string } | { error: string
   const reason = raw.trim();
   if (reason.length > 300) return { error: '"reason" is too long (300 characters at most)' };
   return reason ? { reason } : {};
+}
+
+/** The customer's "not approved" message, in their language, with the reviewer's reason when one was typed (also kept on the sale) */
+async function tellRejected(t: { id: string; customerId: string; purchaseAmount: number; category: string }, reason: string | undefined, scan: boolean) {
+  const who = await prisma.user.findUnique({ where: { id: t.customerId }, select: { language: true } }).catch(() => null);
+  const es = who?.language === 'es';
+  const amount = `$${t.purchaseAmount.toFixed(2)}`;
+  const why = reason?.replace(/[.\s]+$/, '');
+  const body = es
+    ? `${scan ? `Tu recibo escaneado no fue aprobado (${amount}).` : `Tu compra de ${amount} no se pudo verificar.`}${why ? ` Motivo: ${why}.` : ''} Visita la tienda si tienes preguntas.`
+    : `${scan ? `Your receipt scan was not approved (${amount} of ${t.category.replace(/_/g, ' ').toLowerCase()}).` : `Your ${amount} ${t.category.replace(/_/g, ' ').toLowerCase()} transaction could not be verified.`}${why ? ` Reason: ${why}.` : ''} Visit the store if you have questions.`;
+  sendPushToUser(t.customerId, es ? '❌ Compra no aprobada' : '❌ Transaction Rejected', body, 'POINTS', pointsUrl(t.id));
 }
 
 // Admin: reject a pending transaction
@@ -627,18 +639,12 @@ export async function rejectTransaction(req: AuthRequest, res: Response) {
     }
   }
 
-  if (!(await rejectIfStill(transactionId, TransactionStatus.PENDING))) {
+  if (!(await rejectIfStill(transactionId, TransactionStatus.PENDING, prisma, reason))) {
     res.status(409).json({ success: false, error: ALREADY_DECIDED_MESSAGE });
     return;
   }
 
-  sendPushToUser(
-    transaction.customerId,
-    '❌ Transaction Rejected',
-    `Your $${transaction.purchaseAmount.toFixed(2)} ${transaction.category.replace(/_/g, ' ').toLowerCase()} transaction could not be verified.${reason ? ` Reason: ${reason}.` : ''} Visit the store if you have questions.`,
-    'POINTS',
-    pointsUrl(transactionId)
-  );
+  await tellRejected(transaction, reason, false);
 
   audit({
     actorId: req.user!.id, actorName: req.user!.name, actorRole: req.user!.role,
@@ -705,11 +711,17 @@ export async function reviewFlaggedTransaction(req: AuthRequest, res: Response) 
   }
 
   if (action === 'REJECT') {
-    if (!(await rejectIfStill(transactionId, TransactionStatus.FLAGGED))) {
+    // A customer's own receipt scan is never turned down without a reason: they sent it themselves and see the reason in the app (2026-12-06)
+    const scan = flags.includes('RECEIPT_SCAN');
+    if (scan && !reason) {
+      res.status(400).json({ success: false, code: 'REASON_NEEDED', error: 'Write why this receipt scan is rejected: the customer sees the reason in the app.' });
+      return;
+    }
+    if (!(await rejectIfStill(transactionId, TransactionStatus.FLAGGED, prisma, reason))) {
       res.status(409).json({ success: false, error: ALREADY_DECIDED_MESSAGE });
       return;
     }
-    sendPushToUser(transaction.customerId, '❌ Transaction Rejected', `Your $${transaction.purchaseAmount.toFixed(2)} transaction was reviewed and rejected.${reason ? ` Reason: ${reason}.` : ''}`, 'POINTS', pointsUrl(transactionId));
+    await tellRejected(transaction, reason, scan);
     audit({ actorId: req.user!.id, actorName: req.user!.name, actorRole: req.user!.role, action: 'REJECT_FLAGGED', entity: 'transaction', entityId: transactionId, details: { purchaseAmount: transaction.purchaseAmount, fraudFlags: transaction.fraudFlags, ...(reason ? { reason } : {}) }, storeId: transaction.storeId });
     res.json({ success: true, message: 'Flagged transaction rejected' });
     return;

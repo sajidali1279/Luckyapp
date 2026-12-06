@@ -53,11 +53,11 @@ export async function approveAndCredit(
   return { ...user, pointsBalance: user.pointsBalance + extra, periodPoints: user.periodPoints + extra, challengeAwards, referralAwards };
 }
 
-/** Moves the sale from `from` to REJECTED. Returns false when the sale was no longer in `from`. */
-export async function rejectIfStill(saleId: string, from: TransactionStatus, db: Prisma.TransactionClient | typeof prisma = prisma): Promise<boolean> {
+/** Moves the sale from `from` to REJECTED, with the reviewer's reason (the customer sees it). Returns false when the sale was no longer in `from`. */
+export async function rejectIfStill(saleId: string, from: TransactionStatus, db: Prisma.TransactionClient | typeof prisma = prisma, reason?: string): Promise<boolean> {
   const moved = await db.pointsTransaction.updateMany({
     where: { id: saleId, status: from },
-    data: { status: TransactionStatus.REJECTED },
+    data: { status: TransactionStatus.REJECTED, rejectReason: reason ?? null },
   });
   return moved.count > 0;
 }

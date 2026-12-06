@@ -25,8 +25,9 @@ import { pushChallengeAwards } from '../utils/challenges';
 import { pushReferralAwards } from '../utils/referrals';
 import { updateCustomerTierIfNeeded } from '../utils/tier';
 import { withPdiCategories } from '../utils/receiptPdi';
+import { scanText } from '../utils/receiptScanWords';
 import {
-  RECEIPT_SCAN_KEY, READ_PROMPT, canScan, loadScanSettings, matchStore, parseRead, phoneKey, saleLines, isLotteryLine, lotteryWinnings, type ReceiptRead,
+  RECEIPT_SCAN_KEY, READ_PROMPT, canScan, loadScanSettings, matchStore, parseRead, phoneKey, saleLines, lotteryWinnings, type ReceiptRead,
   HQ_ENTERED, HQ_SCAN_STATUSES,
 } from '../utils/receiptScan';
 
@@ -136,28 +137,29 @@ function upload(buffer: Buffer): Promise<string> {
 export async function scanReceipt(req: AuthRequest, res: Response) {
   const settings = await loadScanSettings();
   const customer = await prisma.user.findUnique({ where: { id: req.user!.id } });
-  if (!customer || !canScan(settings, customer)) { res.status(403).json({ success: false, code: 'RECEIPT_SCAN_OFF', error: 'Receipt scanning is not available for your account yet.' }); return; }
-  if (!req.file) { res.status(400).json({ success: false, error: 'Take a photo of the receipt.' }); return; }
-  if (!/^image\/(jpeg|png|webp)$/.test(req.file.mimetype)) { res.status(400).json({ success: false, error: 'The photo must be a JPG, PNG or WebP image.' }); return; }
-  if (req.file.size > MAX_PHOTO_BYTES) { res.status(413).json({ success: false, error: 'The photo is too large. Take it again.' }); return; }
-  if (!process.env.ANTHROPIC_API_KEY) { res.status(503).json({ success: false, error: 'Receipt reading is not set up on the server.' }); return; }
+  const say = (text: string) => scanText(text, customer?.language === 'es');   // in Spanish for a Spanish app (2026-12-06)
+  if (!customer || !canScan(settings, customer)) { res.status(403).json({ success: false, code: 'RECEIPT_SCAN_OFF', error: say('Receipt scanning is not available for your account yet.') }); return; }
+  if (!req.file) { res.status(400).json({ success: false, error: say('Take a photo of the receipt.') }); return; }
+  if (!/^image\/(jpeg|png|webp)$/.test(req.file.mimetype)) { res.status(400).json({ success: false, error: say('The photo must be a JPG, PNG or WebP image.') }); return; }
+  if (req.file.size > MAX_PHOTO_BYTES) { res.status(413).json({ success: false, error: say('The photo is too large. Take it again.') }); return; }
+  if (!process.env.ANTHROPIC_API_KEY) { res.status(503).json({ success: false, error: say('Receipt reading is not set up on the server.') }); return; }
 
   // HQ's rows for this customer (receipts an employee sent HQ) are not the customer's own scans: not counted
   const todays = await prisma.receiptScan.findMany({ where: { customerId: customer.id, createdAt: { gte: storeDayStart() }, status: { notIn: HQ_SCAN_STATUSES } }, select: { status: true } });
   const perDay = rule('receiptScansPerDay');
-  if (todays.filter((t) => t.status !== 'ERROR').length >= perDay || todays.length >= Math.max(MAX_TRIES_PER_DAY, perDay + 5)) { res.status(429).json({ success: false, code: 'TOO_MANY_SCANS', error: `You can scan ${perDay} receipts a day. Try again tomorrow.` }); return; }
+  if (todays.filter((t) => t.status !== 'ERROR').length >= perDay || todays.length >= Math.max(MAX_TRIES_PER_DAY, perDay + 5)) { res.status(429).json({ success: false, code: 'TOO_MANY_SCANS', error: say(`You can scan ${perDay} receipts a day. Try again tomorrow.`) }); return; }
 
   const imageHash = createHash('sha256').update(req.file.buffer).digest('hex');
   const used = await prisma.receiptScan.findUnique({ where: { imageHash }, select: { id: true } })
     ?? await prisma.pointsTransaction.findFirst({ where: { receiptImageHash: imageHash }, select: { id: true } });
-  if (used) { res.status(409).json({ success: false, code: 'ALREADY_USED', error: 'This photo has already been used.' }); return; }
+  if (used) { res.status(409).json({ success: false, code: 'ALREADY_USED', error: say('This photo has already been used.') }); return; }
 
   let read: ReceiptRead | null;
   try { read = await readReceipt(req.file.buffer, req.file.mimetype); } catch (e: any) {
     console.error('[receipt-scan] read failed:', e?.message ?? e);
     // Kept for the daily limit; the fingerprint is changed so the same photo can be tried again
     await prisma.receiptScan.create({ data: { customerId: customer.id, imageHash: `${imageHash}:error:${Date.now()}`, status: 'ERROR', reason: String(e?.message ?? e).slice(0, 300) } });
-    res.status(502).json({ success: false, code: 'READ_FAILED', error: 'We could not read the receipt right now. Try again in a minute.' });
+    res.status(502).json({ success: false, code: 'READ_FAILED', error: say('We could not read the receipt right now. Try again in a minute.') });
     return;
   }
 
@@ -171,10 +173,10 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
         ...(read?.cardLast4 ? { paymentMethod: read.paymentMethod, cardLast4: read.cardLast4, cardBrand: cardBrandOf(read) } : {}),
       } });
     } catch (e: any) {
-      if (e?.code === 'P2002') { res.status(409).json({ success: false, code: 'ALREADY_USED', error: 'This photo has already been used.' }); return; }
+      if (e?.code === 'P2002') { res.status(409).json({ success: false, code: 'ALREADY_USED', error: say('This photo has already been used.') }); return; }
       throw e;
     }
-    res.status(422).json({ success: false, code: 'REFUSED', error: reason });
+    res.status(422).json({ success: false, code: 'REFUSED', error: say(reason) });
   };
 
   if (!read || !read.isReceipt) return refuseScan("That doesn't look like a store receipt. Take a photo of the whole paper receipt.");
@@ -262,8 +264,7 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
 
   // the store's PDI item list settles what it is sure of: cigarettes and beer earn the base rate even when read as groceries (2026-11-07)
   read = await withPdiCategories(store.id, read);
-  const { lines, leftOut, winnings } = saleLines(read, full.enabledCategories);
-  const prepayOnly = read.items.length > 0 && read.items.every((it) => it.prepay || it.category === 'NOT_ELIGIBLE' || isLotteryLine(it.name));
+  const { lines, leftOut, winnings, skipped, asOther } = saleLines(read, full.enabledCategories);
   const flags: string[] = ['RECEIPT_SCAN', ...(winnings > 0 ? ['LOTTERY_WINNINGS'] : [])];   // a manager checks these (not an INFO flag: never instant)
   let saleRows = lines;
   if (read.items.length === 0) {
@@ -274,9 +275,12 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
   }
   if (saleRows.length === 0) {
     if (winnings > 0) return refuseScan(WINNINGS_COVER, { storeId: store.id, receiptAt, total, flags: ['LOTTERY_WINNINGS'] });
-    return refuseScan(prepayOnly && read.items.some((it) => it.prepay)
+    // Prepaid gas whenever it was on it: items rung up and taken off again (a $0.29 candy, then -$0.29) said "lottery or gift cards" (2026-11-22)
+    return refuseScan(skipped.some((k) => k.why === 'PREPAY')
       ? 'Prepaid gas earns points at the register: show your QR code when you pay, or scan the receipt printed after pumping.'
-      : 'Nothing on this receipt earns points (for example lottery or gift cards).', { storeId: store.id, receiptAt, total });
+      : skipped.length > 0 && skipped.every((k) => k.why === 'STORE_OFF')
+        ? 'This store does not give points on the items on this receipt.'
+        : 'Nothing on this receipt earns points (for example lottery or gift cards).', { storeId: store.id, receiptAt, total });
   }
   if (read.items.some((it) => it.prepay)) flags.push('PREPAY_LEFT_OUT');
   if (read.copy === 'MERCHANT') flags.push('MERCHANT_COPY');
@@ -298,7 +302,7 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
       paymentMethod: read.paymentMethod, cardLast4: read.cardLast4, cardBrand: cardBrandOf(read),
     }, select: { id: true } })).id;
   } catch (e: any) {
-    if (e?.code === 'P2002') { res.status(409).json({ success: false, code: 'ALREADY_USED', error: 'This receipt has already been scanned.' }); return; }
+    if (e?.code === 'P2002') { res.status(409).json({ success: false, code: 'ALREADY_USED', error: say('This receipt has already been scanned.') }); return; }
     throw e;
   }
 
@@ -315,7 +319,7 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
   let imageUrl: string;
   try { imageUrl = await upload(req.file.buffer); } catch (e: any) {
     await release('Photo upload failed', e);
-    res.status(502).json({ success: false, code: 'UPLOAD_FAILED', error: 'The photo could not be saved. Try again in a minute.' });
+    res.status(502).json({ success: false, code: 'UPLOAD_FAILED', error: say('The photo could not be saved. Try again in a minute.') });
     return;
   }
   type Priced = Awaited<ReturnType<typeof computeSaleCashback>>;
@@ -352,7 +356,7 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
   } catch (e: any) {
     created.length = 0;   // rolled back: none of them exists
     await release('Saving the sales failed', e);
-    res.status(502).json({ success: false, code: 'SAVE_FAILED', error: 'We could not save this receipt. Nothing was used up: scan it again in a minute.' });
+    res.status(502).json({ success: false, code: 'SAVE_FAILED', error: say('We could not save this receipt. Nothing was used up: scan it again in a minute.') });
     return;
   }
   for (const { priced } of pricedLines) if (priced.promotionApplied && priced.activeOffer?.budgetCap != null) noteBudgetUse(priced.activeOffer, now).catch(() => {});
@@ -412,6 +416,7 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
     status: approved ? 'APPROVED' : 'HELD', store: store.name, date: read.date, time: read.time, total,
     lines: created.map(({ category, amount, points }) => ({ category, amount, points })),
     points: created.reduce((n, c) => n + c.points, 0),
+    notCounted: skipped, asOther,   // the lines that earned nothing, with why; cigarettes, tobacco or beer earned as Other (2026-12-06)
   } });
 }
 
@@ -434,19 +439,32 @@ export async function storeSequenceProblems(storeId: string, read: ReceiptRead, 
   return sequenceProblems({ at, receiptNumber: read.receiptNumber, stan: read.stan, invoice: read.invoice, register: read.register }, known);
 }
 
-/** GET /receipt-scan/mine: the customer's latest scans and what became of them. */
+/**
+ * GET /receipt-scan/mine: the customer's latest scans and what became of them, and why (2026-12-06): the scanner's reason for a refused one
+ * (in their language), the reviewer's for a rejected one, never the server's own error text; for a receipt that was taken, the lines
+ * that earned nothing and whether cigarettes, tobacco or beer earned as Other.
+ */
 export async function getMyScans(req: AuthRequest, res: Response) {
-  const scans = await prisma.receiptScan.findMany({
-    where: { customerId: req.user!.id, status: { notIn: HQ_SCAN_STATUSES } }, orderBy: { createdAt: 'desc' }, take: 20,
-    select: { id: true, status: true, reason: true, total: true, receiptAt: true, createdAt: true, transactionIds: true, store: { select: { name: true } } },
-  });
+  const [me, scans] = await Promise.all([
+    prisma.user.findUnique({ where: { id: req.user!.id }, select: { language: true } }),
+    prisma.receiptScan.findMany({
+      where: { customerId: req.user!.id, status: { notIn: HQ_SCAN_STATUSES } }, orderBy: { createdAt: 'desc' }, take: 20,
+      select: { id: true, status: true, reason: true, total: true, receiptAt: true, createdAt: true, transactionIds: true, read: true, store: { select: { name: true, enabledCategories: true } } },
+    }),
+  ]);
+  const es = me?.language === 'es';
   const ids = scans.flatMap((s) => s.transactionIds);
-  const sales = ids.length ? await prisma.pointsTransaction.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, pointsAwarded: true, gasBonusPoints: true } }) : [];
+  const sales = ids.length ? await prisma.pointsTransaction.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, pointsAwarded: true, gasBonusPoints: true, rejectReason: true } }) : [];
   res.json({ success: true, data: scans.map((s) => {
     const mine = sales.filter((x) => s.transactionIds.includes(x.id));
     const outcome = s.status !== 'HELD' && s.status !== 'AUTO' ? s.status : mine.every((x) => x.status === 'APPROVED') ? 'APPROVED' : mine.some((x) => x.status === 'REJECTED') ? 'REJECTED' : 'WAITING';
-    return { id: s.id, status: outcome, reason: s.reason, store: s.store?.name ?? null, total: s.total, receiptAt: s.receiptAt, createdAt: s.createdAt,
-      points: Math.round(mine.reduce((n, x) => n + x.pointsAwarded + x.gasBonusPoints, 0) * 100) };
+    const reason = outcome === 'REJECTED' ? mine.find((x) => x.status === 'REJECTED' && x.rejectReason)?.rejectReason ?? null
+      : outcome === 'REFUSED' && s.reason ? scanText(s.reason, es) : null;
+    const read = s.read as unknown as ReceiptRead | null;
+    const split = (s.status === 'HELD' || s.status === 'AUTO') && Array.isArray(read?.items) ? saleLines(read!, s.store?.enabledCategories ?? []) : null;
+    return { id: s.id, status: outcome, reason, store: s.store?.name ?? null, total: s.total, receiptAt: s.receiptAt, createdAt: s.createdAt,
+      points: Math.round(mine.reduce((n, x) => n + x.pointsAwarded + x.gasBonusPoints, 0) * 100),
+      notCounted: split?.skipped ?? [], asOther: split?.asOther ?? false };
   }) });
 }
 

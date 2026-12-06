@@ -208,6 +208,9 @@ export function matchStore(read: ReceiptRead, stores: StoreForMatch[]): StoreFor
 // ── From the lines to sales ──────────────────────────────────────────────────
 
 export interface SaleLine { category: ProductCategory; amount: number; gallons: number | null }
+/** A line that earns nothing, and why (2026-12-06: the customer is told, line by line). WINNINGS: lottery winnings paid for part of it. */
+export type SkipWhy = 'LOTTERY' | 'NOT_ELIGIBLE' | 'PREPAY' | 'STORE_OFF' | 'WINNINGS';
+export interface Skipped { name: string; why: SkipWhy; amount: number }
 
 /** Lottery winnings paid out on a receipt ("Lottery Sales Winn", printed as a minus line), in dollars (positive). */
 export function lotteryWinnings(read: Pick<ReceiptRead, 'items'>): number {
@@ -219,16 +222,23 @@ export function lotteryWinnings(read: Pick<ReceiptRead, 'items'>): number {
  * give points on is left out. Negative lines (discounts) reduce their category. Gas and diesel keep their gallons.
  * Lottery never earns (2026-11-08): tickets bought are left out, and winnings paid out on the receipt pay for the items first, so only what
  * the customer paid from their own pocket earns ($20 of items with $5 winnings earns on $15; winnings that cover it all leave nothing).
+ * `skipped` says the same as `leftOut` line by line, with why, for the customer; `asOther`: cigarettes, tobacco or beer earned as Other.
  */
-export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[]): { lines: SaleLine[]; leftOut: string[]; winnings: number } {
+export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[]): { lines: SaleLine[]; leftOut: string[]; winnings: number; skipped: Skipped[]; asOther: boolean } {
   const by = new Map<ProductCategory, { amount: number; gallons: number }>();
   const leftOut: string[] = [];
+  const skipped: Skipped[] = [];
+  let asOther = false;
   for (const it of read.items) {
-    if (it.category === 'NOT_ELIGIBLE' || isLotteryLine(it.name)) { if (it.amount >= 0) leftOut.push(it.name || 'a line'); continue; }   // lottery: never, whatever it was read as
+    if (it.category === 'NOT_ELIGIBLE' || isLotteryLine(it.name)) {   // lottery: never, whatever it was read as
+      if (it.amount >= 0) { leftOut.push(it.name || 'a line'); skipped.push({ name: it.name || '', why: isLotteryLine(it.name) ? 'LOTTERY' : 'NOT_ELIGIBLE', amount: it.amount }); }
+      continue;
+    }
     // Fuel paid before pumping: what was pumped is not on this receipt (a $50 prepay can be $20 pumped and $30 back), 2026-10-16
-    if (it.prepay && it.amount > 0) { leftOut.push(it.name ? `${it.name} (prepaid gas)` : 'prepaid gas'); continue; }
+    if (it.prepay && it.amount > 0) { leftOut.push(it.name ? `${it.name} (prepaid gas)` : 'prepaid gas'); skipped.push({ name: it.name || '', why: 'PREPAY', amount: it.amount }); continue; }
     const cat = (it.category === 'TOBACCO' || it.category === 'ALCOHOL' ? 'OTHER' : it.category) as ProductCategory;
-    if (storeCategories.length > 0 && !storeCategories.includes(cat)) { leftOut.push(it.name || 'a line'); continue; }
+    if (storeCategories.length > 0 && !storeCategories.includes(cat)) { leftOut.push(it.name || 'a line'); skipped.push({ name: it.name || '', why: 'STORE_OFF', amount: it.amount }); continue; }
+    if (cat !== it.category && it.amount > 0) asOther = true;
     const cur = by.get(cat) ?? { amount: 0, gallons: 0 };
     cur.amount += it.amount; cur.gallons += it.gallons ?? 0;
     by.set(cat, cur);
@@ -250,8 +260,9 @@ export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[])
       lines = lines.filter((l) => l.amount >= 0.01);
     }
     leftOut.push(`$${winnings.toFixed(2)} of lottery winnings paid out (the items were partly paid with them)`);
+    skipped.push({ name: '', why: 'WINNINGS', amount: winnings });
   }
-  return { lines, leftOut, winnings };
+  return { lines, leftOut, winnings, skipped, asOther };
 }
 
 // ── The same receipt again ───────────────────────────────────────────────────

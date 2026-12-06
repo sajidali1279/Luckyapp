@@ -524,6 +524,7 @@ model PointsTransaction {
   voidedAt          DateTime?         // when an APPROVED sale was voided (undone after the fact)
   voidedById        String?           // the admin who voided it (not a relation: a rare admin action, looked up by id when shown)
   voidReason        String?           // required when voiding; shown nowhere the customer can see it
+  rejectReason      String?           // why a manager rejected it, in their words: the customer sees it (2026-12-06)
   // The promotion that raised this sale's cashback (only one applies to a sale) and how much of the cashback it added, after the
   // 10% ceiling. Recorded from 2026-09-28; older sales have neither.
   offerId           String?
