@@ -17,7 +17,11 @@ import { usePullRefresh } from '../../hooks/usePullRefresh';
 
 // Scan a receipt (2026-10-11, in testing): the customer photographs a paper receipt that did not get points at the register. The server
 // reads it and holds it for the store to approve; nothing is credited here. Only customers HQ allows see this (receipt-scan/access).
-type Result = { status: 'HELD' | 'APPROVED'; store: string; date: string; total: number; points: number; lines: { category: string; amount: number }[] };
+// notCounted: the lines that earned nothing, and why; asOther: cigarettes, tobacco or beer earned as Other (2026-12-06, a customer was never told why)
+type Skipped = { name: string; why: 'LOTTERY' | 'NOT_ELIGIBLE' | 'PREPAY' | 'STORE_OFF' | 'WINNINGS'; amount: number };
+type Result = { status: 'HELD' | 'APPROVED'; store: string; date: string; total: number; points: number; lines: { category: string; amount: number; points?: number }[]; notCounted?: Skipped[]; asOther?: boolean };
+const WHY_KEYS: Record<string, string> = { PREPAY: 'whyPrepay', LOTTERY: 'whyLottery', NOT_ELIGIBLE: 'whyNotEligible', STORE_OFF: 'whyStoreOff' };
+const SHORT_KEYS: Record<string, string> = { PREPAY: 'shortPrepay', LOTTERY: 'shortLottery', NOT_ELIGIBLE: 'shortNotEligible', STORE_OFF: 'shortStoreOff', WINNINGS: 'shortWinnings' };
 const CAT_KEYS: Record<string, string> = {
   GAS: 'catGas', DIESEL: 'catDiesel', HOT_FOODS: 'catHotFoods', GROCERIES: 'catGroceries',
   FROZEN_FOODS: 'catFrozenFoods', FRESH_FOODS: 'catFreshFoods', OTHER: 'catOther',
@@ -38,6 +42,10 @@ export default function ReceiptPhotoScreen() {
   const enabled = access.data?.data?.data?.enabled === true;
   const scans: any[] = Array.isArray(mine.data?.data?.data) ? mine.data!.data.data : [];
   const day = (iso: string) => new Date(iso).toLocaleDateString(i18n.language === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' });
+  const skipLine = (k: Skipped) => (k.why === 'WINNINGS'
+    ? t('receiptPhoto.whyWinnings', { amount: money(k.amount) })
+    : `${k.name || t('receiptPhoto.aLine')} (${money(k.amount)}): ${t(`receiptPhoto.${WHY_KEYS[k.why] ?? 'whyNotEligible'}`)}`);
+  const skipShort = (k: Skipped) => (k.why === 'WINNINGS' ? t('receiptPhoto.shortWinnings') : `${k.name || t('receiptPhoto.aLine')} (${t(`receiptPhoto.${SHORT_KEYS[k.why] ?? 'shortNotEligible'}`)})`);
 
   async function takePhoto() {
     haptic.tap();
@@ -112,9 +120,16 @@ export default function ReceiptPhotoScreen() {
                   {result.lines.map((l, i) => (
                     <View key={i} style={st.lineRow}>
                       <Text style={st.lineName}>{t(`customerScanReceipt.${CAT_KEYS[l.category] ?? 'catOther'}`)}</Text>
-                      <Text style={st.lineAmt}>{money(l.amount)}</Text>
+                      <Text style={st.lineAmt}>{money(l.amount)}{typeof l.points === 'number' ? ` · ${t('receiptPhoto.points', { points: l.points })}` : ''}</Text>
                     </View>
                   ))}
+                  {(result.notCounted?.length ?? 0) > 0 && (
+                    <View style={{ gap: 4 }}>
+                      <Text style={st.lineName}>{t('receiptPhoto.notCounted')}</Text>
+                      {result.notCounted!.map((k, i) => <Text key={i} style={st.hint}>{skipLine(k)}</Text>)}
+                    </View>
+                  )}
+                  {result.asOther && <Text style={st.hint}>{t('receiptPhoto.asOtherNote')}</Text>}
                   <Text style={st.estimate}>{result.status === 'APPROVED' ? t('receiptPhoto.added', { points: result.points }) : t('receiptPhoto.estimate', { points: result.points })}</Text>
                   <TouchableOpacity style={st.secondaryBtn} onPress={() => setResult(null)} accessibilityRole="button">
                     <Text style={st.secondaryBtnText}>{t('receiptPhoto.another')}</Text>
@@ -143,7 +158,7 @@ export default function ReceiptPhotoScreen() {
                 </View>
                 <View style={st.card}>
                   <Text style={st.cardTitle} accessibilityRole="header">{t('receiptPhoto.howTitle')}</Text>
-                  {(['tip1', 'tip2', 'tip3', 'tip4'] as const).map((k) => (
+                  {(['tip1', 'tip2', 'tip3', 'tip4', 'tip5'] as const).map((k) => (
                     <View key={k} style={st.tipRow}>
                       <Ionicons name="checkmark" size={18} color={COLORS.secondary} />
                       <Text style={st.tip}>{t(`receiptPhoto.${k}`, { days: access.data?.data?.data?.maxDays ?? 3, perDay: access.data?.data?.data?.perDay ?? 3 })}</Text>
@@ -166,7 +181,11 @@ export default function ReceiptPhotoScreen() {
                     <View key={sc.id} style={st.scanRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={st.lineName}>{[sc.store, sc.total != null ? money(sc.total) : null].filter(Boolean).join(' · ') || t('receiptPhoto.unknownReceipt')}</Text>
-                        <Text style={st.hint}>{day(sc.createdAt)}{sc.status === 'REFUSED' && sc.reason ? ` · ${sc.reason}` : ''}</Text>
+                        <Text style={st.hint}>{day(sc.createdAt)}{(sc.status === 'REFUSED' || sc.status === 'REJECTED') && sc.reason ? ` · ${sc.reason}` : ''}</Text>
+                        {sc.status === 'WAITING' && <Text style={st.hint}>{t('receiptPhoto.waitingNote')}</Text>}
+                        {sc.status !== 'REJECTED' && Array.isArray(sc.notCounted) && sc.notCounted.length > 0 && (
+                          <Text style={st.hint}>{t('receiptPhoto.noPointsFor', { list: sc.notCounted.map(skipShort).join(', ') })}</Text>
+                        )}
                       </View>
                       <View style={{ alignItems: 'flex-end' }}>
                         <Text style={[st.status, { color: statusColor(sc.status) }]}>{statusWord(sc.status)}</Text>

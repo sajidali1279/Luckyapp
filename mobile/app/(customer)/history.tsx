@@ -246,6 +246,13 @@ export default function HistoryScreen() {
                   </Text>
                 </View>
               )}
+              {/* The reviewer's reason, written for the customer (2026-12-06) */}
+              {selected.status === 'REJECTED' && selected.rejectReason ? (
+                <View style={d.row}>
+                  <Text style={d.rowLabel}>{t('customerHistory.detailReason')}</Text>
+                  <Text style={[d.rowValue, { flexShrink: 1, textAlign: 'right' }]}>{selected.rejectReason}</Text>
+                </View>
+              ) : null}
               {selected.status === 'APPROVED' && Number(selected.gasBonusPoints) > 0 && (
                 <View style={d.row}>
                   <Text style={d.rowLabel}>{t('customerHistory.detailGasBonus')}</Text>

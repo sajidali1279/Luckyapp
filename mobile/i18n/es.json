@@ -497,6 +497,7 @@
   },
   "customerHistory": {
     "rejectedNote": "No se pudo verificar esta compra, así que no se agregaron puntos.",
+    "detailReason": "Motivo",
     "voidedNote": "Esta compra se anuló y sus puntos se retiraron.",
     "underReviewNote": "Un gerente está revisando esta compra. Los puntos se agregan cuando se aprueba.",
     "detailStatus": "Estado",
@@ -3478,7 +3479,23 @@
     "points": "{{points}} puntos",
     "approvedTitle": "Aprobado",
     "approvedBody": "Tu recibo de {{total}} de {{store}} fue aprobado.",
-    "added": "Se agregaron {{points}} puntos"
+    "added": "Se agregaron {{points}} puntos",
+    "tip5": "La lotería, las tarjetas de regalo y la gasolina prepagada no ganan puntos. Los cigarrillos, el tabaco y la cerveza ganan puntos como compras de Otros.",
+    "notCounted": "Sin puntos",
+    "aLine": "Una línea",
+    "whyPrepay": "gasolina prepagada. Muestra tu código QR al pagar, o escanea el recibo que sale después de cargar.",
+    "whyLottery": "la lotería nunca gana puntos.",
+    "whyNotEligible": "no gana puntos (como la lotería, las tarjetas de regalo o los giros postales).",
+    "whyStoreOff": "esta tienda no da puntos por esto.",
+    "whyWinnings": "{{amount}} en premios de lotería pagaron parte de este recibo. Los puntos son por lo que pagaste tú.",
+    "asOtherNote": "Los cigarrillos, el tabaco y la cerveza ganan puntos como compras de Otros.",
+    "waitingNote": "Un gerente lo está revisando. Recibirás una notificación cuando termine.",
+    "noPointsFor": "Sin puntos: {{list}}",
+    "shortPrepay": "gasolina prepagada",
+    "shortLottery": "lotería",
+    "shortNotEligible": "no participa",
+    "shortStoreOff": "no en esta tienda",
+    "shortWinnings": "premios de lotería"
   },
   "hotFoodCombos": {
     "title": "Combos en oferta",

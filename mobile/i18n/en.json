@@ -497,6 +497,7 @@
   },
   "customerHistory": {
     "rejectedNote": "This sale could not be verified, so no points were added.",
+    "detailReason": "Reason",
     "voidedNote": "This sale was undone and its points were taken back.",
     "underReviewNote": "A manager is checking this sale. The points are added once it is approved.",
     "detailStatus": "Status",
@@ -3478,7 +3479,23 @@
     "points": "{{points}} points",
     "approvedTitle": "Approved",
     "approvedBody": "Your {{total}} receipt from {{store}} was approved.",
-    "added": "{{points}} points added"
+    "added": "{{points}} points added",
+    "tip5": "Lottery, gift cards and prepaid gas don't earn points. Cigarettes, tobacco and beer earn points as Other purchases.",
+    "notCounted": "No points for these",
+    "aLine": "A line",
+    "whyPrepay": "prepaid gas. Show your QR code when you pay, or scan the receipt printed after pumping.",
+    "whyLottery": "lottery never earns points.",
+    "whyNotEligible": "doesn't earn points (like lottery, gift cards or money orders).",
+    "whyStoreOff": "this store doesn't give points on it.",
+    "whyWinnings": "{{amount}} of lottery winnings paid for part of this receipt. Points are on what you paid yourself.",
+    "asOtherNote": "Cigarettes, tobacco and beer earn points as Other purchases.",
+    "waitingNote": "A manager is checking it. You get a notification when it is done.",
+    "noPointsFor": "No points for: {{list}}",
+    "shortPrepay": "prepaid gas",
+    "shortLottery": "lottery",
+    "shortNotEligible": "not eligible",
+    "shortStoreOff": "not at this store",
+    "shortWinnings": "lottery winnings"
   },
   "hotFoodCombos": {
     "title": "Combo deals",
