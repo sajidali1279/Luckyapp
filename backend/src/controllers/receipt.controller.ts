@@ -7,7 +7,7 @@ import { creditReferral, pushReferralAwards } from '../utils/referrals';
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { AuthRequest } from '../types';
-import { ProductCategory, Tier } from '@prisma/client';
+import { Prisma, ProductCategory, Tier } from '@prisma/client';
 import { DEFAULT_DEV_CUT_RATE, DEFAULT_TIER_RATES } from '../config/constants';
 import { updateCustomerTierIfNeeded, gasBonusPerGallon, effectiveTier, rollCustomerPeriod } from '../utils/tier';
 import { pickOffer, percentBonus } from '../utils/offerPick';
@@ -54,13 +54,18 @@ export async function generateReceiptToken(req: Request, res: Response) {
 
   const { txRef, total, items } = parsed.data;
 
-  // Upsert, if same txRef printed again, return same token (idempotent)
+  // The same sale printed again gets the same QR. One already claimed stays claimed (a reprint used to clear the claim, so one sale
+  // could earn twice); one not claimed yet gets a fresh 15 minutes.
   const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
-  const token = await prisma.receiptToken.upsert({
+  let token = await prisma.receiptToken.upsert({
     where: { storeId_txRef: { storeId: store.id, txRef } },
-    update: { expiresAt, usedBy: null, usedAt: null, items: JSON.stringify(items), total },
+    update: {},
     create: { storeId: store.id, txRef, total, items: JSON.stringify(items), expiresAt },
   });
+  if (!token.usedBy && token.expiresAt.getTime() !== expiresAt.getTime()) {
+    const renewed = await prisma.receiptToken.updateMany({ where: { id: token.id, usedBy: null }, data: { expiresAt, items: JSON.stringify(items), total } });
+    if (renewed.count) token = { ...token, expiresAt };
+  }
 
   res.json({
     success: true,
@@ -269,8 +274,8 @@ export async function selfGrant(req: AuthRequest, res: Response) {
   let totalDevCut = 0;
   let totalStoreCost = 0;
 
-  const transactions = await Promise.all(
-    items.map(async (item) => {
+  // Each line worked out first; nothing is written until the QR is claimed (below)
+  const lineData: Prisma.PointsTransactionUncheckedCreateInput[] = items.map((item) => {
       const categoryBonus = categoryRateMap[item.category] ?? 0;
 
       // Per-gallon mode: estimate gallons from store's posted gas price
@@ -315,8 +320,7 @@ export async function selfGrant(req: AuthRequest, res: Response) {
       totalDevCut += devCut;
       totalStoreCost += devCut; // store owes developer: dev cut only
 
-      return prisma.pointsTransaction.create({
-        data: {
+      return {
           customerId: customer.id,
           grantedById: customer.id, // self-grant, no employee in the loop
           storeId: token.storeId,
@@ -334,20 +338,17 @@ export async function selfGrant(req: AuthRequest, res: Response) {
           status: 'APPROVED',    // Auto-approved, QR token is the receipt proof
           receiptImageUrl: null, // No photo needed; QR token IS the proof
           notes: `Self-grant via receipt QR (txRef: ${token.txRef})`,
-        },
-      });
-    })
-  );
-
-  // A promotion whose budget this receipt used up stops, and HQ is told
-  for (const o of activeOffers) if (o.budgetCap != null && rooms.has(o.id)) noteBudgetUse(o, now).catch((e) => console.error('[receipt] budget check failed:', e?.message ?? e));
+      };
+  });
 
   // Round totals
   totalPointsAwarded = parseFloat(totalPointsAwarded.toFixed(2));
   totalDevCut = parseFloat(totalDevCut.toFixed(2));
 
-  // Update customer balance + atomically claim the token, prevents double-claim race condition
+  // The QR is claimed, its sales written and the balance moved in one transaction (2026-12-06): the sales used to be written before the
+  // claim, so two requests at the same moment both wrote theirs and the loser's approved sales stayed with no points behind them
   let updatedCustomer: Awaited<ReturnType<typeof prisma.user.update>>;
+  let transactions: Awaited<ReturnType<typeof prisma.pointsTransaction.create>>[] = [];
   try {
     updatedCustomer = await prisma.$transaction(async (tx) => {
       // Atomic claim: only succeeds if usedBy is still null at this moment
@@ -358,6 +359,8 @@ export async function selfGrant(req: AuthRequest, res: Response) {
       if (claimed.count === 0) {
         throw Object.assign(new Error('ALREADY_CLAIMED'), { code: 'ALREADY_CLAIMED' });
       }
+      transactions = [];
+      for (const data of lineData) transactions.push(await tx.pointsTransaction.create({ data }));
       await rollCustomerPeriod(tx, customer.id);
       const after = await tx.user.update({
         where: { id: customer.id },
@@ -376,6 +379,9 @@ export async function selfGrant(req: AuthRequest, res: Response) {
     }
     throw err;
   }
+
+  // A promotion whose budget this receipt used up stops, and HQ is told
+  for (const o of activeOffers) if (o.budgetCap != null && rooms.has(o.id)) noteBudgetUse(o, now).catch((e) => console.error('[receipt] budget check failed:', e?.message ?? e));
 
   // Challenges: each approved line moves them on, one after the other (utils/challenges.ts)
   const challengeAwards = [];
