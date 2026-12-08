@@ -18,6 +18,7 @@ import { useDialog } from '../hooks/useDialog';
 import { Page, PageHeader, HeaderStat, Button, StatTile } from '../components/kit';
 import { Download } from 'lucide-react';
 import Glyph from '../components/Glyph';
+import HqReceiptChecks from '../components/HqReceiptChecks';
 
 const CATEGORIES = [
   { value: 'GAS', label: 'Gas' },
@@ -784,6 +785,8 @@ export default function Transactions() {
           </>
         )}
       />
+
+      {isSuperAdmin && <HqReceiptChecks />}
 
       {isSuperAdmin && <p style={{ fontSize: 13, color: TEXT_MUTED, margin: '0 0 12px' }}>Receipt scanning (who can use it, the latest scans) is in <Link to="/settings?tab=receipts" style={{ color: PRIMARY, fontWeight: 600 }}>Settings &gt; Receipt scanning</Link>.</p>}
 
