@@ -3441,14 +3441,14 @@
     "summaryMissing_other": "{{count}} sin registrarse aún"
   },
   "receiptPhoto": {
-    "cardGas": "⛽ Gasolina: usa el recibo que sale después de cargar. Los recibos de prepago no dan puntos.",
+    "cardGas": "⛽ Gasolina: escanea el recibo que sale después de cargar, o muestra tu código QR al pagar.",
     "gasTitle": "Recibos de gasolina",
-    "gasBody": "Escanea el recibo que sale cuando terminas de cargar. Un recibo de prepago (impreso antes de cargar) no da puntos. Mejor muestra tu código QR al pagar.",
+    "gasBody": "Lo mejor: muestra tu código QR al pagar, o escanea el recibo que sale cuando terminas de cargar. Tus primeros {{free}} recibos de prepago (impresos antes de cargar) ganan puntos; después, nuestro equipo revisa cada uno primero.",
     "cardTitle": "Escanear un recibo",
     "cardBody": "¿No recibiste puntos en la caja? Envía una foto del recibo.",
     "title": "Escanear un recibo",
     "subtitle": "Puntos por una compra que olvidaste escanear",
-    "testingNote": "Estás probando esto. Los recibos claros se aprueban al momento; los demás los revisa la tienda primero.",
+    "testingNote": "Estás probando esto. Los recibos claros se aprueban al momento; los demás los revisa primero la tienda o nuestro equipo.",
     "notAvailable": "Escanear recibos aún no está disponible para tu cuenta.",
     "loadError": "No se pudo cargar esta página.",
     "howTitle": "Cómo tomar la foto",
@@ -3480,7 +3480,7 @@
     "approvedTitle": "Aprobado",
     "approvedBody": "Tu recibo de {{total}} de {{store}} fue aprobado.",
     "added": "Se agregaron {{points}} puntos",
-    "tip5": "La lotería, las tarjetas de regalo y la gasolina prepagada no ganan puntos. Los cigarrillos, el tabaco y la cerveza ganan puntos como compras de Otros.",
+    "tip5": "La lotería y las tarjetas de regalo no ganan puntos. Los cigarrillos, el tabaco y la cerveza ganan puntos como compras de Otros.",
     "notCounted": "Sin puntos",
     "aLine": "Una línea",
     "whyPrepay": "gasolina prepagada. Muestra tu código QR al pagar, o escanea el recibo que sale después de cargar.",
@@ -3495,7 +3495,12 @@
     "shortLottery": "lotería",
     "shortNotEligible": "no participa",
     "shortStoreOff": "no en esta tienda",
-    "shortWinnings": "premios de lotería"
+    "shortWinnings": "premios de lotería",
+    "gasBodyNone": "Lo mejor: muestra tu código QR al pagar, o escanea el recibo que sale cuando terminas de cargar. Los recibos de prepago (impresos antes de cargar) los revisa primero nuestro equipo.",
+    "hqTitle": "Enviado a nuestro equipo",
+    "hqReceipt": "Tu recibo de {{total}} de {{store}}.",
+    "hqTip": "La próxima vez: pon el recibo plano con buena luz, con todo el recibo en la foto, para que se lea al momento.",
+    "hqWaitingNote": "Nuestro equipo lo está revisando. Recibirás una notificación cuando termine."
   },
   "hotFoodCombos": {
     "title": "Combos en oferta",

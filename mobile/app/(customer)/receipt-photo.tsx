@@ -19,7 +19,12 @@ import { usePullRefresh } from '../../hooks/usePullRefresh';
 // reads it and holds it for the store to approve; nothing is credited here. Only customers HQ allows see this (receipt-scan/access).
 // notCounted: the lines that earned nothing, and why; asOther: cigarettes, tobacco or beer earned as Other (2026-12-06, a customer was never told why)
 type Skipped = { name: string; why: 'LOTTERY' | 'NOT_ELIGIBLE' | 'PREPAY' | 'STORE_OFF' | 'WINNINGS'; amount: number };
-type Result = { status: 'HELD' | 'APPROVED'; store: string; date: string; total: number; points: number; lines: { category: string; amount: number; points?: number }[]; notCounted?: Skipped[]; asOther?: boolean };
+// hqCheck: the reader could not finish it (or prepaid gas after the free ones), so our team checks it; why: in the customer's words;
+// warning: prepaid gas counted, how many of the free ones (2026-12-08)
+type Result = {
+  status: 'HELD' | 'APPROVED'; store: string | null; date?: string | null; total: number | null; points: number; lines: { category: string; amount: number; points?: number }[];
+  notCounted?: Skipped[]; asOther?: boolean; hqCheck?: boolean; hqWhy?: string; why?: string; warning?: string | null;
+};
 const WHY_KEYS: Record<string, string> = { PREPAY: 'whyPrepay', LOTTERY: 'whyLottery', NOT_ELIGIBLE: 'whyNotEligible', STORE_OFF: 'whyStoreOff' };
 const SHORT_KEYS: Record<string, string> = { PREPAY: 'shortPrepay', LOTTERY: 'shortLottery', NOT_ELIGIBLE: 'shortNotEligible', STORE_OFF: 'shortStoreOff', WINNINGS: 'shortWinnings' };
 const CAT_KEYS: Record<string, string> = {
@@ -40,6 +45,8 @@ export default function ReceiptPhotoScreen() {
   const [result, setResult] = useState<Result | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const enabled = access.data?.data?.data?.enabled === true;
+  const prepayFree = Number(access.data?.data?.data?.prepayFree ?? 3);
+  const gasBody = prepayFree > 0 ? t('receiptPhoto.gasBody', { free: prepayFree }) : t('receiptPhoto.gasBodyNone');
   const scans: any[] = Array.isArray(mine.data?.data?.data) ? mine.data!.data.data : [];
   const day = (iso: string) => new Date(iso).toLocaleDateString(i18n.language === 'es' ? 'es-US' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'America/Chicago' });
   const skipLine = (k: Skipped) => (k.why === 'WINNINGS'
@@ -75,6 +82,15 @@ export default function ReceiptPhotoScreen() {
       }
       qc.invalidateQueries({ queryKey: ['receipt-scan-mine'] });
     } catch (e: any) {
+      // Not a refusal: the photo went to our team to read (2026-12-08)
+      const body = e?.response?.data;
+      if (body?.code === 'HQ_CHECK') {
+        haptic.success();
+        setResult({ status: 'HELD', hqCheck: true, hqWhy: body.hqWhy, why: body.error, store: null, total: null, points: 0, lines: [] });
+        setPhoto(null);
+        qc.invalidateQueries({ queryKey: ['receipt-scan-mine'] });
+        return;
+      }
       haptic.error();
       setProblem(e?.response?.data?.error ?? (e?.name === 'AbortError' ? t('receiptPhoto.slow') : t('receiptPhoto.sendFailed')));
       if (e?.response?.status === 422 || e?.response?.status === 409) { setPhoto(null); qc.invalidateQueries({ queryKey: ['receipt-scan-mine'] }); }
@@ -110,13 +126,31 @@ export default function ReceiptPhotoScreen() {
             <View style={st.card}><Text style={st.body}>{t('receiptPhoto.notAvailable')}</Text></View>
           ) : (
             <>
-              <View style={st.testing}><Text style={st.testingText}>{t('receiptPhoto.testingNote')}</Text></View>
+              {/* only while HQ has it on for test accounts: everyone saw it after it went on for all customers */}
+              {access.data?.data?.data?.testing === true && <View style={st.testing}><Text style={st.testingText}>{t('receiptPhoto.testingNote')}</Text></View>}
 
-              {result ? (
+              {result?.hqCheck ? (
+                <View style={[st.card, st.hqCard]} accessibilityLiveRegion="polite">
+                  <View style={st.hqIcon}><Ionicons name="people" size={26} color="#1D4ED8" /></View>
+                  <Text style={st.cardTitle} accessibilityRole="header">{t('receiptPhoto.hqTitle')}</Text>
+                  {!!result.why && <Text style={st.body}>{result.why}</Text>}
+                  {result.store && result.total != null && <Text style={st.hint}>{t('receiptPhoto.hqReceipt', { total: money(result.total), store: result.store })}</Text>}
+                  {result.points > 0 && <Text style={st.estimate}>{t('receiptPhoto.estimate', { points: result.points })}</Text>}
+                  {result.hqWhy !== 'PREPAY' && (
+                    <View style={st.tipRow}>
+                      <Ionicons name="bulb-outline" size={18} color="#1D4ED8" />
+                      <Text style={st.hqTip}>{t('receiptPhoto.hqTip')}</Text>
+                    </View>
+                  )}
+                  <TouchableOpacity style={st.secondaryBtn} onPress={() => setResult(null)} accessibilityRole="button">
+                    <Text style={st.secondaryBtnText}>{t('receiptPhoto.another')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : result ? (
                 <View style={[st.card, st.doneCard]} accessibilityLiveRegion="polite">
                   <Ionicons name="checkmark-circle" size={40} color="#17663A" />
                   <Text style={st.cardTitle} accessibilityRole="header">{result.status === 'APPROVED' ? t('receiptPhoto.approvedTitle') : t('receiptPhoto.sentTitle')}</Text>
-                  <Text style={st.body}>{result.status === 'APPROVED' ? t('receiptPhoto.approvedBody', { store: result.store, total: money(result.total) }) : t('receiptPhoto.sentBody', { store: result.store, total: money(result.total) })}</Text>
+                  <Text style={st.body}>{result.status === 'APPROVED' ? t('receiptPhoto.approvedBody', { store: result.store, total: money(result.total ?? 0) }) : t('receiptPhoto.sentBody', { store: result.store, total: money(result.total ?? 0) })}</Text>
                   {result.lines.map((l, i) => (
                     <View key={i} style={st.lineRow}>
                       <Text style={st.lineName}>{t(`customerScanReceipt.${CAT_KEYS[l.category] ?? 'catOther'}`)}</Text>
@@ -130,6 +164,11 @@ export default function ReceiptPhotoScreen() {
                     </View>
                   )}
                   {result.asOther && <Text style={st.hint}>{t('receiptPhoto.asOtherNote')}</Text>}
+                  {!!result.warning && (
+                    <View style={st.warnBox}>
+                      <Text style={st.warnText}>⛽ {result.warning}</Text>
+                    </View>
+                  )}
                   <Text style={st.estimate}>{result.status === 'APPROVED' ? t('receiptPhoto.added', { points: result.points }) : t('receiptPhoto.estimate', { points: result.points })}</Text>
                   <TouchableOpacity style={st.secondaryBtn} onPress={() => setResult(null)} accessibilityRole="button">
                     <Text style={st.secondaryBtnText}>{t('receiptPhoto.another')}</Text>
@@ -151,10 +190,10 @@ export default function ReceiptPhotoScreen() {
                 </View>
               ) : (
                 <>
-                {/* Gas: only the receipt printed after pumping earns points; a prepay one is refused (the owner, 2026-11-15) */}
-                <View style={st.gasBox} accessible accessibilityLabel={`${t('receiptPhoto.gasTitle')}. ${t('receiptPhoto.gasBody')}`}>
+                {/* Gas: the QR at the register or the receipt printed after pumping; the first prepay receipts earn, then our team checks them (2026-12-08) */}
+                <View style={st.gasBox} accessible accessibilityLabel={`${t('receiptPhoto.gasTitle')}. ${gasBody}`}>
                   <Text style={st.gasTitle}>⛽ {t('receiptPhoto.gasTitle')}</Text>
-                  <Text style={st.gasBody}>{t('receiptPhoto.gasBody')}</Text>
+                  <Text style={st.gasBody}>{gasBody}</Text>
                 </View>
                 <View style={st.card}>
                   <Text style={st.cardTitle} accessibilityRole="header">{t('receiptPhoto.howTitle')}</Text>
@@ -182,7 +221,7 @@ export default function ReceiptPhotoScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={st.lineName}>{[sc.store, sc.total != null ? money(sc.total) : null].filter(Boolean).join(' · ') || t('receiptPhoto.unknownReceipt')}</Text>
                         <Text style={st.hint}>{day(sc.createdAt)}{(sc.status === 'REFUSED' || sc.status === 'REJECTED') && sc.reason ? ` · ${sc.reason}` : ''}</Text>
-                        {sc.status === 'WAITING' && <Text style={st.hint}>{t('receiptPhoto.waitingNote')}</Text>}
+                        {sc.status === 'WAITING' && <Text style={st.hint}>{t(sc.hqCheck ? 'receiptPhoto.hqWaitingNote' : 'receiptPhoto.waitingNote')}</Text>}
                         {sc.status !== 'REJECTED' && Array.isArray(sc.notCounted) && sc.notCounted.length > 0 && (
                           <Text style={st.hint}>{t('receiptPhoto.noPointsFor', { list: sc.notCounted.map(skipShort).join(', ') })}</Text>
                         )}
@@ -232,4 +271,9 @@ const st = StyleSheet.create({
   estimate: { color: COLORS.secondary, fontSize: 15, fontWeight: '700', marginTop: 4 },
   scanRow: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#F1F3F5' },
   status: { fontSize: 13, fontWeight: '800' },
+  hqCard: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE', borderWidth: 1.5 },
+  hqIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#DBEAFE', alignItems: 'center', justifyContent: 'center' },
+  hqTip: { flex: 1, color: '#1E3A8A', fontSize: 14, lineHeight: 20 },
+  warnBox: { backgroundColor: '#FFF7ED', borderRadius: 12, padding: 12, borderWidth: 1.5, borderColor: '#FDBA74' },
+  warnText: { color: '#7C2D12', fontSize: 14, lineHeight: 20, fontWeight: '600' },
 });
