@@ -102,7 +102,7 @@ const READ_MODEL = 'claude-sonnet-5';
 export async function getScanAccess(req: AuthRequest, res: Response) {
   const settings = await loadScanSettings();
   const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { phone: true, role: true } });
-  res.json({ success: true, data: { enabled: !!user && canScan(settings, user), testing: settings.mode !== 'ALL', perDay: rule('receiptScansPerDay'), maxDays: rule('receiptMaxDays') } });
+  res.json({ success: true, data: { enabled: !!user && canScan(settings, user), testing: settings.mode !== 'ALL', perDay: rule('receiptScansPerDay'), maxDays: rule('receiptMaxDays'), prepayFree: rule('receiptPrepayFree') } });
 }
 
 /** What the AI reads on a receipt photo (also HQ's Grant & Redeem page, controllers/hqReceipt.controller.ts). */
@@ -222,11 +222,11 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
     }
     if (extra.store && extra.total != null && lines.length) {
       res.status(201).json({ success: true, data: {
-        status: 'HELD', hqCheck: true, why: say(text), store: extra.store.name, date: read?.date ?? null, time: read?.time ?? null, total: extra.total,
+        status: 'HELD', hqCheck: true, hqWhy: why, why: say(text), store: extra.store.name, date: read?.date ?? null, time: read?.time ?? null, total: extra.total,
         lines, points: lines.reduce((n, l) => n + l.points, 0), notCounted: [], asOther: false,
       } });
     } else {
-      res.status(422).json({ success: false, code: 'HQ_CHECK', error: say(text) });
+      res.status(422).json({ success: false, code: 'HQ_CHECK', hqWhy: why, error: say(text) });
     }
   };
 
