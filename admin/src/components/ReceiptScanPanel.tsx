@@ -25,6 +25,7 @@ function outcome(scan: any): { word: string; tone: 'success' | 'danger' | 'warni
   if (scan.status === 'REFUSED') return { word: 'Refused', tone: 'neutral' };
   if (scan.status === 'AUTO') return { word: 'Approved automatically', tone: 'success' };
   if (scan.status === 'ERROR') return { word: 'Could not read', tone: 'danger' };
+  if (scan.status === 'HQ_CHECK') return { word: 'Waiting for HQ', tone: 'warning' };
   const sales: any[] = scan.sales ?? [];
   if (sales.length && sales.every((x) => x.status === 'APPROVED')) return { word: 'Approved', tone: 'success' };
   if (sales.some((x) => x.status === 'REJECTED')) return { word: 'Rejected', tone: 'danger' };

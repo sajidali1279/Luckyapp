@@ -829,6 +829,11 @@ export const receiptScanApi = {
   getSettings: () => api.get('/receipt-scan/settings'),
   saveSettings: (data: { mode: 'OFF' | 'TEST' | 'ALL'; testPhones: string[] }) => api.put('/receipt-scan/settings', data),
   recent: (limit = 30) => api.get('/receipt-scan/recent', { params: { limit } }),
+  // Receipts for HQ to check (2026-12-08)
+  hqChecks: () => api.get('/receipt-scan/hq-check'),
+  approveHqCheck: (id: string, data: { storeId: string; date: string; time?: string | null; receiptNumber?: string | null; total?: number | null; lines: { category: string; amount: number; gallons?: number | null }[]; confirm?: boolean }) =>
+    api.post(`/receipt-scan/hq-check/${id}/approve`, data),
+  rejectHqCheck: (id: string, reason: string) => api.post(`/receipt-scan/hq-check/${id}/reject`, { reason }),
 };
 
 export const appVersionApi = {
