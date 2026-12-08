@@ -121,6 +121,7 @@ import {
 } from '../controllers/schedule.controller';
 import { getMyStaffToday, staffCheckIn, getStaffAttendance } from '../controllers/staffCheckIn.controller';
 import { getScanAccess, scanReceipt, getMyScans, getScanSettings, putScanSettings, getRecentScans } from '../controllers/receiptScan.controller';
+import { listHqChecks, approveHqCheck, rejectHqCheck } from '../controllers/receiptHqCheck.controller';
 import { listCombos, createCombo, updateCombo, deleteCombo } from '../controllers/hotFoodCombo.controller';
 import { listDayparts, createDaypart, updateDaypart, deleteDaypart, setDaypartStore, setDaypartItems } from '../controllers/hotFoodMenus.controller';
 import { getActiveFlash, listFlash, createFlash, endFlash, getFlashPresets, putFlashPresets } from '../controllers/engagementFlash.controller';
@@ -618,6 +619,10 @@ router.get('/receipt-scan/mine', authenticate, getMyScans);
 router.get('/receipt-scan/settings', authenticate, requireRole(Role.SUPER_ADMIN), getScanSettings);
 router.put('/receipt-scan/settings', authenticate, requireRole(Role.SUPER_ADMIN), putScanSettings);
 router.get('/receipt-scan/recent', authenticate, requireRole(Role.SUPER_ADMIN), getRecentScans);
+// Receipts for HQ to check (2026-12-08): scans the reader could not finish, and prepaid gas after the free ones; HQ gives the points or says why not
+router.get('/receipt-scan/hq-check', authenticate, requireRole(Role.SUPER_ADMIN), listHqChecks);
+router.post('/receipt-scan/hq-check/:id/approve', authenticate, requireRole(Role.SUPER_ADMIN), approveHqCheck);
+router.post('/receipt-scan/hq-check/:id/reject', authenticate, requireRole(Role.SUPER_ADMIN), rejectHqCheck);
 router.patch('/schedule/requests/:requestId', authenticate, requireRole(Role.STORE_MANAGER), updateShiftRequest);
 router.get('/schedule/vacancies', authenticate, getVacancies);                                       // Vacant shift slots (all roles)
 

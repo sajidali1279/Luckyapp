@@ -3,7 +3,7 @@
 import { createHash } from 'crypto';
 import { Response } from 'express';
 import { z } from 'zod';
-import { ProductCategory, TransactionStatus } from '@prisma/client';
+import { ProductCategory, Role, TransactionStatus } from '@prisma/client';
 import prisma from '../config/prisma';
 import cloudinary from '../config/cloudinary';
 import { AuthRequest } from '../types';
@@ -28,7 +28,7 @@ import { withPdiCategories } from '../utils/receiptPdi';
 import { scanText } from '../utils/receiptScanWords';
 import {
   RECEIPT_SCAN_KEY, READ_PROMPT, canScan, loadScanSettings, matchStore, parseRead, phoneKey, saleLines, lotteryWinnings, type ReceiptRead,
-  HQ_ENTERED, HQ_SCAN_STATUSES,
+  HQ_ENTERED, HQ_SCAN_STATUSES, HQ_CHECK, hqCheckText, prepayNote, type HqCheckWhy,
 } from '../utils/receiptScan';
 
 export const MAX_SCANS_PER_DAY = 3;          // per customer, per store day (held or refused)
@@ -42,7 +42,7 @@ export const MAX_RECEIPT_TOTAL = 2000;
  * background queue are read first (a scan seconds after the sale), then: the same TRAN#, or the same receipt by its other numbers
  * (utils/receiptScan.ts sameReceipt). A sale that was rejected or cancelled does not count: its receipt earned nothing.
  */
-async function usedAtRegister(storeId: string, receiptKey: string, here: ReturnType<typeof factsOf>, read: any, receiptAt: Date, dayStart: Date): Promise<boolean> {
+export async function usedAtRegister(storeId: string, receiptKey: string, here: ReturnType<typeof factsOf>, read: any, receiptAt: Date, dayStart: Date): Promise<boolean> {
   const dayEnd = new Date(dayStart.getTime() + 30 * 3600_000);
   const from = read?.time ? new Date(receiptAt.getTime() - 2 * 60_000) : dayStart;
   const to = read?.time ? new Date(receiptAt.getTime() + 75 * 60_000) : dayEnd;   // the photo is taken just after the sale (an add-on receipt up to an hour later)
@@ -65,7 +65,7 @@ async function usedAtRegister(storeId: string, receiptKey: string, here: ReturnT
  * staff, not a scan) at the same store whose amount is the receipt's total, subtotal or total less tax: SAME when it was entered within
  * 10 minutes before to 30 after the receipt's time; MAYBE when only roughly the same amount and time (or the receipt shows no time).
  */
-async function otherCustomersRegisterSale(storeId: string, customerId: string, read: any, receiptAt: Date, total: number): Promise<'SAME' | 'MAYBE' | null> {
+export async function otherCustomersRegisterSale(storeId: string, customerId: string, read: any, receiptAt: Date, total: number): Promise<'SAME' | 'MAYBE' | null> {
   const timed = !!read?.time;
   const dayStart = startOfStoreDate(read.date);
   const from = timed ? new Date(receiptAt.getTime() - 30 * 60_000) : dayStart;
@@ -179,43 +179,97 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
     res.status(422).json({ success: false, code: 'REFUSED', error: say(reason) });
   };
 
-  if (!read || !read.isReceipt) return refuseScan("That doesn't look like a store receipt. Take a photo of the whole paper receipt.");
-  if (read.readable === 'poor') return refuseScan('The receipt could not be read. Lay it flat in good light and take the photo again, with the whole receipt in it.');
+  // A photo the reader could not finish goes to HQ instead of back to the customer (2026-12-08, the owner: "not to annoy a customer"),
+  // and so does prepaid gas once the free ones are used. The photo is kept for HQ, and whatever was read (the store, the date, the TRAN#)
+  // too, so the same receipt cannot be sent again while it waits. HQ gives the points from it or says why not (receiptHqCheck.controller.ts).
+  type HqStore = { id: string; name: string; enabledCategories: ProductCategory[] };
+  const sendToHq = async (why: HqCheckWhy, extra: { store?: HqStore | null; receiptAt?: Date | null; total?: number | null; receiptKey?: string | null; flags?: string[] } = {}) => {
+    const text = hqCheckText(why);
+    let imageUrl: string;
+    try { imageUrl = await upload(req.file!.buffer); } catch (e: any) {
+      console.error('[receipt-scan] photo upload for HQ failed:', e?.message ?? e);
+      await prisma.receiptScan.create({ data: { customerId: customer.id, imageHash: `${imageHash}:error:${Date.now()}`, status: 'ERROR', reason: `Photo upload failed: ${String(e?.message ?? e).slice(0, 200)}` } }).catch(() => {});
+      res.status(502).json({ success: false, code: 'UPLOAD_FAILED', error: say('The photo could not be saved. Try again in a minute.') });
+      return;
+    }
+    let scanId: string;
+    try {
+      scanId = (await prisma.receiptScan.create({ data: {
+        customerId: customer.id, storeId: extra.store?.id ?? null, imageHash, imageUrl, receiptKey: extra.receiptKey ?? null,
+        receiptAt: extra.receiptAt ?? null, total: extra.total ?? null, status: HQ_CHECK, reason: text, flags: JSON.stringify([why, ...(extra.flags ?? [])]),
+        read: (read ?? undefined) as any,
+        ...(read?.cardLast4 ? { paymentMethod: read.paymentMethod, cardLast4: read.cardLast4, cardBrand: cardBrandOf(read) } : {}),
+      }, select: { id: true } })).id;
+    } catch (e: any) {
+      if (e?.code === 'P2002') { res.status(409).json({ success: false, code: 'ALREADY_USED', error: say('This receipt has already been scanned.') }); return; }
+      throw e;
+    }
+    const who = customer.name || 'A customer';
+    const hq = await prisma.user.findMany({ where: { isActive: true, role: Role.SUPER_ADMIN }, select: { id: true } });
+    for (const u of hq) sendPushToUser(u.id, '📸 Receipt for HQ to check', `${who} sent a receipt${extra.store ? ` from ${extra.store.name}` : ''} the app could not finish (${HQ_WHY_SHORT[why]}). Check it in Transactions.`, 'ALERT');
+    audit({ actorId: customer.id, actorName: customer.name, actorRole: customer.role, action: 'RECEIPT_SCAN_TO_HQ', entity: 'receipt_scan', entityId: scanId,
+      details: { summary: `Scanned a receipt${extra.store ? ` from ${extra.store.name}` : ''}${extra.total != null ? ` ($${extra.total.toFixed(2)})` : ''}; sent to HQ to check: ${HQ_WHY_SHORT[why]}`, why }, storeId: extra.store?.id ?? null });
+
+    // What the app shows. An app from before 2026-12-08 knows only "held": it says "Sent for review" with the store, the total and the
+    // estimate, so that answer is used only when all three are known; otherwise the message itself is the answer (shown as it is).
+    const lines: { category: ProductCategory; amount: number; points: number }[] = [];
+    if (extra.store && read && read.items.length) {
+      for (const l of saleLines(read, extra.store.enabledCategories, { prepayCounts: true }).lines) {
+        const gallons = l.gallons != null && gallonsFit(l.amount, l.gallons) ? l.gallons : null;
+        const p = await computeSaleCashback({ customer, storeId: extra.store.id, purchaseAmount: l.amount, category: l.category, gasGallons: gallons, now: new Date() }).catch(() => null);
+        lines.push({ category: l.category, amount: l.amount, points: p ? Math.round((p.pointsAwarded + p.gasBonusPoints) * 100) : 0 });
+      }
+    }
+    if (extra.store && extra.total != null && lines.length) {
+      res.status(201).json({ success: true, data: {
+        status: 'HELD', hqCheck: true, why: say(text), store: extra.store.name, date: read?.date ?? null, time: read?.time ?? null, total: extra.total,
+        lines, points: lines.reduce((n, l) => n + l.points, 0), notCounted: [], asOther: false,
+      } });
+    } else {
+      res.status(422).json({ success: false, code: 'HQ_CHECK', error: say(text) });
+    }
+  };
+
+  if (!read || !read.isReceipt) return sendToHq('NOT_A_RECEIPT');
+  if (read.readable === 'poor') return sendToHq('UNREADABLE');
   const stores = await prisma.store.findMany({ select: { id: true, name: true, address: true, city: true, zipCode: true, phone: true, isActive: true, enabledCategories: true } });
   const store = matchStore(read, stores);
-  if (!store) return refuseScan("We couldn't tell which Lucky Stop this receipt is from. Make sure the top of the receipt, with the store's address, is in the photo.");
+  if (!store) return sendToHq('STORE_UNKNOWN');
   const full = stores.find((s) => s.id === store.id)!;
   // A cancelled or refunded sale earns nothing (a VOID TICKET is printed like any receipt, 2026-10-16)
   if (read.kind === 'VOID') return refuseScan('This is a void ticket: the sale was cancelled, so it does not earn points.', { storeId: store.id });
   if (read.kind === 'REFUND') return refuseScan('This is a refund or return receipt, so it does not earn points.', { storeId: store.id });
-  if (!read.date) return refuseScan("We couldn't read the date on the receipt. Take the photo again with the date in it.", { storeId: store.id });
-  // The transaction number is the receipt's identity: without it the same receipt could be scanned again by someone else
+  if (!read.date) return sendToHq('NO_DATE', { store: full });
+  // The transaction number is the receipt's identity: without it the same receipt could be scanned again by someone else, so HQ checks
+  // it (after every check that can still be made: one that refuses it is told at once)
   const receiptKey = receiptIdentity(store.id, read);
-  if (!receiptKey) return refuseScan("We couldn't read the transaction number (TRAN#) at the bottom of the receipt. Take the photo again with the whole bottom of the receipt in it.", { storeId: store.id });
+  let hqWhy: HqCheckWhy | null = receiptKey ? null : 'NO_TRAN';
+  const hqFlags: string[] = [];
 
   const todayKey = storeDateKey();
   const age = storeDaysBetween(read.date, todayKey);
   const receiptAt = receiptMoment(read, startOfStoreDate)!;
-  if (age < 0) return refuseScan('The date on the receipt is in the future.', { storeId: store.id, receiptAt });
   const maxDays = rule('receiptMaxDays');
+  // A date in the future, or far older than any receipt kept (2025 read for 2026), is a misread: HQ reads it from the photo
+  if (age < 0 || age > Math.max(30, maxDays)) return sendToHq('DATE_ODD', { store: full });
   if (age > maxDays) return refuseScan(maxDays === 0 ? `Only today's receipts can be scanned. This one is from ${read.date}.` : `Receipts can be scanned for ${maxDays} days. This one is from ${read.date}.`, { storeId: store.id, receiptAt });
   const total = read.total ?? (read.subtotal != null ? read.subtotal + (read.tax ?? 0) : null);
   const WINNINGS_COVER = 'This receipt was paid with lottery winnings, so it does not earn points.';
   // a total at or below zero from winnings paid out is not a misread: the customer paid nothing themselves (2026-11-08)
   if (total != null && total <= 0 && lotteryWinnings(read) > 0) return refuseScan(WINNINGS_COVER, { storeId: store.id, receiptAt, total, flags: ['LOTTERY_WINNINGS'] });
-  if (total == null || total <= 0) return refuseScan("We couldn't read the total on the receipt.", { storeId: store.id, receiptAt });
+  if (total == null || total <= 0) return sendToHq('NO_TOTAL', { store: full, receiptAt });
   if (total > rule('receiptMaxTotal')) return refuseScan(`Receipts over $${rule('receiptMaxTotal')} can't be scanned. Ask the cashier.`, { storeId: store.id, receiptAt, total });
 
   // The same receipt photographed again (a different photo of it), by anyone. Its identity is the store and transaction number; a misread
   // number is caught by the near match (utils/receiptScan.ts sameReceipt): Stan, Invoice #, approval code, the time to the second, the money
-  if (await prisma.receiptScan.findUnique({ where: { receiptKey }, select: { id: true } })) {
+  if (receiptKey && await prisma.receiptScan.findUnique({ where: { receiptKey }, select: { id: true } })) {
     return refuseScan('This receipt has already been scanned.', { storeId: store.id, receiptAt, total });
   }
   const dayStart = startOfStoreDate(read.date);
   // Every held or approved scan of that store's day, whatever total was read (a misread total skipped this check before 2026-10-13),
   // and the receipts HQ entered points from (2026-10-16)
   const sameDay = await prisma.receiptScan.findMany({
-    where: { storeId: store.id, status: { in: ['HELD', 'AUTO', HQ_ENTERED] }, receiptAt: { gte: dayStart, lt: new Date(dayStart.getTime() + 30 * 3600_000) } },
+    where: { storeId: store.id, status: { in: ['HELD', 'AUTO', HQ_ENTERED, HQ_CHECK] }, receiptAt: { gte: dayStart, lt: new Date(dayStart.getTime() + 30 * 3600_000) } },
     select: { customerId: true, read: true, total: true },
   });
   const here = factsOf(customer.id, read, total);
@@ -224,15 +278,13 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
   }
   // A receipt the cashier already gave points for (2026-11-15, the owner): the cashier's photo of it was read in the background
   // (utils/registerReceipts.ts) for its TRAN#, so a friend or spouse handed the paper receipt gets nothing for it
-  if (await usedAtRegister(store.id, receiptKey, here, read, receiptAt, dayStart)) {
+  if (await usedAtRegister(store.id, receiptKey ?? '', here, read, receiptAt, dayStart)) {
     return refuseScan('This purchase already earned points at the register.', { storeId: store.id, receiptAt, total, flags: ['AT_REGISTER_RECEIPT'] });
   }
   // The numbers that only go up (TRAN#, Stan, Invoice #) against the store's other real receipts of that week: a made-up or edited
   // receipt rarely fits. One number out of place may be a misread (held for a manager); two or more is refused.
   const seqProblems = await storeSequenceProblems(store.id, read, receiptAt);
-  if (seqProblems.length >= 2) {
-    return refuseScan("The numbers on this receipt don't match the store's register. If it is your receipt, show it to the cashier.", { storeId: store.id, receiptAt, total, flags: ['SEQUENCE_MISMATCH', ...seqProblems] });
-  }
+  if (seqProblems.length >= 2) { hqWhy ??= 'NUMBERS_ODD'; hqFlags.push('SEQUENCE_MISMATCH', ...seqProblems); }
   // Points already given at the register for this purchase
   const from = read.time ? new Date(receiptAt.getTime() - 45 * 60_000) : startOfStoreDate(read.date);
   const to = read.time ? new Date(receiptAt.getTime() + 120 * 60_000) : new Date(startOfStoreDate(read.date).getTime() + 30 * 3600_000);
@@ -264,15 +316,24 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
 
   // the store's PDI item list settles what it is sure of: cigarettes and beer earn the base rate even when read as groceries (2026-11-07)
   read = await withPdiCategories(store.id, read);
-  const { lines, leftOut, winnings, skipped, asOther } = saleLines(read, full.enabledCategories);
-  const flags: string[] = ['RECEIPT_SCAN', ...(winnings > 0 ? ['LOTTERY_WINNINGS'] : [])];   // a manager checks these (not an INFO flag: never instant)
-  let saleRows = lines;
-  if (read.items.length === 0) {
-    // A prepay receipt whose lines were not read is still fuel not pumped yet
-    if (read.kind === 'PREPAY') return refuseScan('Prepaid gas earns points at the register: show your QR code when you pay, or scan the receipt printed after pumping.', { storeId: store.id, receiptAt, total });
-    // Without the items nobody can tell what part was lottery (which never earns, 2026-11-08), so the whole amount is not credited any more
-    return refuseScan("We couldn't read the items on this receipt, so we can't tell which ones earn points (lottery and gift cards don't). Take the photo again with every line in it.", { storeId: store.id, receiptAt, total, flags: ['ITEMS_UNREAD'] });
+  const toHqNow = (why: HqCheckWhy, more: string[] = []) => sendToHq(why, { store: full, receiptAt, total, receiptKey, flags: [...hqFlags, ...more] });
+  // Without the items nobody can tell what part was lottery (which never earns, 2026-11-08): HQ reads them from the photo
+  if (read.items.length === 0) return toHqNow(hqWhy ?? 'ITEMS_UNREAD', read.kind === 'PREPAY' ? ['PREPAY'] : []);
+  // Prepaid gas (2026-12-08, the owner): the customer's first few earn like any receipt, with a warning; after them HQ checks every one
+  const hasPrepay = read.items.some((it) => it.prepay && it.amount > 0);
+  let prepayCounts = false;
+  let warning: string | null = null;
+  let lastFreePrepay = false;
+  if (hasPrepay && !hqWhy) {
+    const free = rule('receiptPrepayFree');
+    const used = await prisma.receiptScan.count({ where: { customerId: customer.id, status: { not: 'ERROR' }, flags: { contains: 'PREPAY_ALLOWED' } } });
+    if (used < free) { prepayCounts = true; warning = prepayNote(used + 1, free); lastFreePrepay = used + 1 >= free; }
+    else hqWhy = 'PREPAY';
   }
+  if (hasPrepay && hqWhy && hqWhy !== 'PREPAY') hqFlags.push('PREPAY');
+  const { lines, leftOut, winnings, skipped, asOther } = saleLines(read, full.enabledCategories, { prepayCounts: prepayCounts || !!hqWhy });
+  const flags: string[] = ['RECEIPT_SCAN', ...(winnings > 0 ? ['LOTTERY_WINNINGS'] : []), ...(prepayCounts ? ['PREPAY_ALLOWED'] : [])];   // LOTTERY_WINNINGS: a manager checks it (not an INFO flag: never instant)
+  let saleRows = lines;
   if (saleRows.length === 0) {
     if (winnings > 0) return refuseScan(WINNINGS_COVER, { storeId: store.id, receiptAt, total, flags: ['LOTTERY_WINNINGS'] });
     // Prepaid gas whenever it was on it: items rung up and taken off again (a $0.29 candy, then -$0.29) said "lottery or gift cards" (2026-11-22)
@@ -282,7 +343,18 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
         ? 'This store does not give points on the items on this receipt.'
         : 'Nothing on this receipt earns points (for example lottery or gift cards).', { storeId: store.id, receiptAt, total });
   }
-  if (read.items.some((it) => it.prepay)) flags.push('PREPAY_LEFT_OUT');
+  if (hqWhy) return toHqNow(hqWhy);
+  if (!prepayCounts && read.items.some((it) => it.prepay)) flags.push('PREPAY_LEFT_OUT');
+  // Prepaid gas and the receipt printed after pumping are the same fuel (2026-12-08): one of each, close together at one store, waits for a manager
+  const pumped = (r: any) => Array.isArray(r?.items) && r.items.some((it: any) => (it?.category === 'GAS' || it?.category === 'DIESEL') && Number(it?.amount) > 0 && it?.prepay !== true);
+  const pumpedHere = pumped(read);
+  if (prepayCounts || pumpedHere) {
+    const near = await prisma.receiptScan.findMany({
+      where: { customerId: customer.id, storeId: store.id, status: { in: ['HELD', 'AUTO'] }, receiptAt: { gte: new Date(receiptAt.getTime() - 4 * 3600_000), lte: new Date(receiptAt.getTime() + 4 * 3600_000) } },
+      select: { flags: true, read: true },
+    });
+    if (near.some((x) => (prepayCounts && pumped(x.read)) || (pumpedHere && String(x.flags ?? '').includes('PREPAY_ALLOWED')))) flags.push('NEAR_PREPAY');
+  }
   if (read.copy === 'MERCHANT') flags.push('MERCHANT_COPY');
   if (read.readable === 'partial') flags.push('READ_PARTIAL');
   if (read.concerns.length) flags.push('READER_CONCERNS');
@@ -417,8 +489,17 @@ export async function scanReceipt(req: AuthRequest, res: Response) {
     lines: created.map(({ category, amount, points }) => ({ category, amount, points })),
     points: created.reduce((n, c) => n + c.points, 0),
     notCounted: skipped, asOther,   // the lines that earned nothing, with why; cigarettes, tobacco or beer earned as Other (2026-12-06)
+    warning: warning ? say(warning) : null,   // prepaid gas counted, how many of the free ones (2026-12-08)
   } });
+  if (lastFreePrepay && warning) sendPushToUser(customer.id, customer.language === 'es' ? '⛽ Recibos de gasolina prepagada' : '⛽ Prepaid gas receipts', say(warning), 'POINTS');
 }
+
+/** What HQ is told a scan needs (the push and the Activity log) */
+const HQ_WHY_SHORT: Record<HqCheckWhy, string> = {
+  NOT_A_RECEIPT: 'not sure it is a receipt', UNREADABLE: 'hard to read', STORE_UNKNOWN: 'store not found', NO_DATE: 'no date read',
+  DATE_ODD: 'the date looks wrong', NO_TRAN: 'no TRAN# read', NO_TOTAL: 'no total read', ITEMS_UNREAD: 'items not read',
+  NUMBERS_ODD: "numbers don't fit the store's register", PREPAY: 'prepaid gas',
+};
 
 /**
  * The store's real receipts around this one (a week each way: scans held or approved, and receipts HQ entered; never rejected ones, so a
@@ -449,7 +530,7 @@ export async function getMyScans(req: AuthRequest, res: Response) {
     prisma.user.findUnique({ where: { id: req.user!.id }, select: { language: true } }),
     prisma.receiptScan.findMany({
       where: { customerId: req.user!.id, status: { notIn: HQ_SCAN_STATUSES } }, orderBy: { createdAt: 'desc' }, take: 20,
-      select: { id: true, status: true, reason: true, total: true, receiptAt: true, createdAt: true, transactionIds: true, read: true, store: { select: { name: true, enabledCategories: true } } },
+      select: { id: true, status: true, reason: true, flags: true, total: true, receiptAt: true, createdAt: true, transactionIds: true, read: true, store: { select: { name: true, enabledCategories: true } } },
     }),
   ]);
   const es = me?.language === 'es';
@@ -457,12 +538,14 @@ export async function getMyScans(req: AuthRequest, res: Response) {
   const sales = ids.length ? await prisma.pointsTransaction.findMany({ where: { id: { in: ids } }, select: { id: true, status: true, pointsAwarded: true, gasBonusPoints: true, rejectReason: true } }) : [];
   res.json({ success: true, data: scans.map((s) => {
     const mine = sales.filter((x) => s.transactionIds.includes(x.id));
-    const outcome = s.status !== 'HELD' && s.status !== 'AUTO' ? s.status : mine.every((x) => x.status === 'APPROVED') ? 'APPROVED' : mine.some((x) => x.status === 'REJECTED') ? 'REJECTED' : 'WAITING';
+    const outcome = s.status === HQ_CHECK ? 'WAITING' : s.status !== 'HELD' && s.status !== 'AUTO' ? s.status : mine.every((x) => x.status === 'APPROVED') ? 'APPROVED' : mine.some((x) => x.status === 'REJECTED') ? 'REJECTED' : 'WAITING';
     const reason = outcome === 'REJECTED' ? mine.find((x) => x.status === 'REJECTED' && x.rejectReason)?.rejectReason ?? null
       : outcome === 'REFUSED' && s.reason ? scanText(s.reason, es) : null;
     const read = s.read as unknown as ReceiptRead | null;
-    const split = (s.status === 'HELD' || s.status === 'AUTO') && Array.isArray(read?.items) ? saleLines(read!, s.store?.enabledCategories ?? []) : null;
-    return { id: s.id, status: outcome, reason, store: s.store?.name ?? null, total: s.total, receiptAt: s.receiptAt, createdAt: s.createdAt,
+    // prepaid gas that earned is not "no points" (2026-12-08); lines HQ put in themselves are what earned: nothing to list
+    const byHq = (s.flags ?? '').includes('HQ_CHECKED');
+    const split = !byHq && (s.status === 'HELD' || s.status === 'AUTO') && Array.isArray(read?.items) ? saleLines(read!, s.store?.enabledCategories ?? [], { prepayCounts: (s.flags ?? '').includes('PREPAY_ALLOWED') }) : null;
+    return { id: s.id, status: outcome, hqCheck: s.status === HQ_CHECK, reason, store: s.store?.name ?? null, total: s.total, receiptAt: s.receiptAt, createdAt: s.createdAt,
       points: Math.round(mine.reduce((n, x) => n + x.pointsAwarded + x.gasBonusPoints, 0) * 100),
       notCounted: split?.skipped ?? [], asOther: split?.asOther ?? false };
   }) });

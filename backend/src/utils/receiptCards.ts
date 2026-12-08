@@ -86,7 +86,7 @@ export interface CardCheck { flags: string[]; refuse: string | null }
 interface CardSighting { last4: string; brand: string | null; createdAt: Date; proven: boolean }
 async function cardSightings(where: Record<string, unknown>): Promise<(CardSighting & { customerId: string; status: string })[]> {
   const rows = await prisma.receiptScan.findMany({
-    where: { ...where, cardLast4: { not: null }, status: { in: ['HELD', 'AUTO', 'REFUSED', 'HQ'] } },
+    where: { ...where, cardLast4: { not: null }, status: { in: ['HELD', 'AUTO', 'REFUSED', 'HQ', 'HQ_CHECK'] } },   // HQ_CHECK: waiting for HQ (2026-12-08)
     select: { customerId: true, cardLast4: true, cardBrand: true, createdAt: true, status: true, flags: true },
   });
   return rows.map((r) => ({

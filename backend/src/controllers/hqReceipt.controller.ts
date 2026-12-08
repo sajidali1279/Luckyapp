@@ -9,7 +9,7 @@ import { ProductCategory, TransactionStatus } from '@prisma/client';
 import prisma from '../config/prisma';
 import { AuthRequest } from '../types';
 import { readReceipt, storeSequenceProblems } from './receiptScan.controller';
-import { HQ_READ, HQ_ENTERED, factsOf, matchStore, sameReceipt, saleLines, receiptIdentity, receiptMoment, type ReceiptRead } from '../utils/receiptScan';
+import { HQ_READ, HQ_ENTERED, HQ_CHECK, factsOf, matchStore, sameReceipt, saleLines, receiptIdentity, receiptMoment, type ReceiptRead } from '../utils/receiptScan';
 import { brandKey, cardBrandOf } from '../utils/receiptCards';
 import { isCustomerAccount, NOT_A_CUSTOMER } from '../utils/customerOnly';
 import { storeDateKey, storeDaysBetween, startOfStoreDate, storeTimeText } from '../utils/storeTime';
@@ -97,14 +97,14 @@ export async function hqReadReceipt(req: AuthRequest, res: Response) {
     const exact = key ? await prisma.receiptScan.findUnique({ where: { receiptKey: key }, select: { status: true, customer: { select: { name: true } } } }) : null;
     const dayStart = startOfStoreDate(read.date);
     const sameDay = exact ? [] : await prisma.receiptScan.findMany({
-      where: { storeId: checkStore, status: { in: ['HELD', 'AUTO', HQ_ENTERED] }, receiptAt: { gte: dayStart, lt: new Date(dayStart.getTime() + 30 * 3600_000) } },
+      where: { storeId: checkStore, status: { in: ['HELD', 'AUTO', HQ_ENTERED, HQ_CHECK] }, receiptAt: { gte: dayStart, lt: new Date(dayStart.getTime() + 30 * 3600_000) } },
       select: { customerId: true, read: true, total: true, status: true, customer: { select: { name: true } } },
     });
     const here = factsOf(customer.id, read, total);
     const twin = exact ?? sameDay.find((s) => sameReceipt(here, factsOf(s.customerId, s.read, s.total)));
     if (twin) {
       const who = twin.customer?.name ?? 'a customer';
-      warn('ALREADY_USED', twin.status === HQ_ENTERED ? `HQ already entered this receipt, for ${who}.` : `${who} already scanned this receipt in the app.`, true);
+      warn('ALREADY_USED', twin.status === HQ_ENTERED ? `HQ already entered this receipt, for ${who}.` : twin.status === HQ_CHECK ? `${who} scanned this receipt in the app; it is waiting in Receipts for HQ to check.` : `${who} already scanned this receipt in the app.`, true);
     }
   }
   // The always-rising numbers against the store's other real receipts (a made-up or edited receipt rarely fits)

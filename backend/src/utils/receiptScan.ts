@@ -40,6 +40,35 @@ export const HQ_READ = 'HQ_READ';
 export const HQ_ENTERED = 'HQ';
 export const HQ_SCAN_STATUSES = [HQ_READ, HQ_ENTERED];
 
+// A customer's scan the reader could not finish, waiting for HQ to read the photo (2026-12-08, the owner: "not to annoy a customer").
+// It IS the customer's scan (counted in their day, shown as waiting); HQ gives the points from it or says why not.
+export const HQ_CHECK = 'HQ_CHECK';
+
+/** Why a scan went to HQ, in the words the customer reads (receiptScanWords.ts has the Spanish). */
+export const HQ_CHECK_WHY = {
+  NOT_A_RECEIPT: "Our reader wasn't sure this is a Lucky Stop receipt.",
+  UNREADABLE: 'The photo was hard to read.',
+  STORE_UNKNOWN: "We couldn't tell which Lucky Stop it is from.",
+  NO_DATE: "We couldn't read the date.",
+  DATE_ODD: "The date didn't look right.",
+  NO_TRAN: "We couldn't read the transaction number (TRAN#).",
+  NO_TOTAL: "We couldn't read the total.",
+  ITEMS_UNREAD: "We couldn't read the items.",
+  NUMBERS_ODD: 'Some numbers on it need a closer look.',
+} as const;
+export type HqCheckWhy = keyof typeof HQ_CHECK_WHY | 'PREPAY';
+export const HQ_CHECK_AFTER = 'Our team will check it, usually within a day, and you get a notification.';
+export const HQ_CHECK_PREPAY = 'Prepaid gas receipts are checked by our team. You get a notification when it is done, usually within a day.';
+export const hqCheckText = (why: HqCheckWhy) => (why === 'PREPAY' ? HQ_CHECK_PREPAY : `${HQ_CHECK_WHY[why]} ${HQ_CHECK_AFTER}`);
+
+/**
+ * Prepaid gas (2026-12-08, the owner): a customer's first few prepay receipts earn (rule receiptPrepayFree), each with a warning; the last
+ * one says that from then on HQ checks every prepay receipt first.
+ */
+export const prepayNote = (n: number, free: number) => (n < free
+  ? `Prepaid gas counted this time (${n} of ${free}). Next time, show your QR code when you pay, or scan the receipt printed after pumping. After ${free}, our team checks each prepay receipt first.`
+  : `Prepaid gas counted this time (${free} of ${free}). From now on, our team checks each prepay receipt first, which can take up to a day. To get points right away, show your QR code when you pay.`);
+
 // ── What the AI reads ────────────────────────────────────────────────────────
 
 /**
@@ -224,7 +253,7 @@ export function lotteryWinnings(read: Pick<ReceiptRead, 'items'>): number {
  * the customer paid from their own pocket earns ($20 of items with $5 winnings earns on $15; winnings that cover it all leave nothing).
  * `skipped` says the same as `leftOut` line by line, with why, for the customer; `asOther`: cigarettes, tobacco or beer earned as Other.
  */
-export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[]): { lines: SaleLine[]; leftOut: string[]; winnings: number; skipped: Skipped[]; asOther: boolean } {
+export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[], opts: { prepayCounts?: boolean } = {}): { lines: SaleLine[]; leftOut: string[]; winnings: number; skipped: Skipped[]; asOther: boolean } {
   const by = new Map<ProductCategory, { amount: number; gallons: number }>();
   const leftOut: string[] = [];
   const skipped: Skipped[] = [];
@@ -234,8 +263,9 @@ export function saleLines(read: ReceiptRead, storeCategories: ProductCategory[])
       if (it.amount >= 0) { leftOut.push(it.name || 'a line'); skipped.push({ name: it.name || '', why: isLotteryLine(it.name) ? 'LOTTERY' : 'NOT_ELIGIBLE', amount: it.amount }); }
       continue;
     }
-    // Fuel paid before pumping: what was pumped is not on this receipt (a $50 prepay can be $20 pumped and $30 back), 2026-10-16
-    if (it.prepay && it.amount > 0) { leftOut.push(it.name ? `${it.name} (prepaid gas)` : 'prepaid gas'); skipped.push({ name: it.name || '', why: 'PREPAY', amount: it.amount }); continue; }
+    // Fuel paid before pumping: what was pumped is not on this receipt (a $50 prepay can be $20 pumped and $30 back), 2026-10-16.
+    // It counts only when the customer still has free prepay receipts, or HQ is entering it (2026-12-08)
+    if (it.prepay && it.amount > 0 && !opts.prepayCounts) { leftOut.push(it.name ? `${it.name} (prepaid gas)` : 'prepaid gas'); skipped.push({ name: it.name || '', why: 'PREPAY', amount: it.amount }); continue; }
     const cat = (it.category === 'TOBACCO' || it.category === 'ALCOHOL' ? 'OTHER' : it.category) as ProductCategory;
     if (storeCategories.length > 0 && !storeCategories.includes(cat)) { leftOut.push(it.name || 'a line'); skipped.push({ name: it.name || '', why: 'STORE_OFF', amount: it.amount }); continue; }
     if (cat !== it.category && it.amount > 0) asOther = true;
@@ -374,7 +404,7 @@ export function sequenceProblems(here: SequencePoint, known: SequencePoint[]): s
 }
 
 /** Flags that only tell the reviewer something: a scan with only these can still be approved at once. */
-export const INFO_FLAGS = ['RECEIPT_SCAN', 'NEW_CARD', 'MERCHANT_COPY', 'PREPAY_LEFT_OUT'];
+export const INFO_FLAGS = ['RECEIPT_SCAN', 'NEW_CARD', 'MERCHANT_COPY', 'PREPAY_LEFT_OUT', 'PREPAY_ALLOWED'];
 
 /** The checks a scan passes to be approved at once (the rest of the rules, amount, account age, spot check, are in the controller). */
 export function cleanRead(read: ReceiptRead, flags: string[]): boolean {

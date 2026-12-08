@@ -51,6 +51,26 @@ export async function purgeOldReceipts(now: Date = new Date(), destroy: Destroy 
     }
     done += rows.length;
   }
+  // A customer's scan photo that never became a sale (HQ said no to it, 2026-12-08) is kept as long, then deleted the same way
+  const scanRows = await prisma.receiptScan.findMany({
+    where: { imageUrl: { not: null }, createdAt: { lt: cutoff }, transactionIds: { isEmpty: true } },
+    select: { id: true, imageUrl: true }, orderBy: { createdAt: 'asc' }, take: Math.max(0, MAX_PER_RUN - done),
+  });
+  const scansCleared: string[] = [];
+  for (const r of scanRows) {
+    const publicId = cloudinaryPublicId(r.imageUrl!);
+    try {
+      if (publicId) {
+        const out = await destroy(publicId);
+        if (out?.result !== 'ok' && out?.result !== 'not found') throw new Error(`Cloudinary said ${out?.result}`);
+      }
+      scansCleared.push(r.id);
+    } catch (e) {
+      failed++;
+      console.error('[receipt-retention] could not delete scan photo', r.id, (e as Error).message);
+    }
+  }
+  if (scansCleared.length) removed += (await prisma.receiptScan.updateMany({ where: { id: { in: scansCleared } }, data: { imageUrl: null } })).count;
   if (removed || failed) console.log(`[receipt-retention] ${removed} receipt photo(s) older than ${RECEIPT_RETENTION_DAYS} days deleted${failed ? `, ${failed} to retry tomorrow` : ''}`);
   return { removed, failed };
 }

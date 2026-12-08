@@ -216,11 +216,15 @@ export async function initiateGrant(req: AuthRequest, res: Response) {
   if (pairTodayCount >= 2)                    fraudFlags.push('REPEAT_PAIR');
   // The customer already scanned a receipt at this store in the last 3 hours: this may be the same purchase twice (2026-10-12)
   // (a scan whose sale was rejected does not count: HELD stays on the scan after its lines are decided)
+  // A scan waiting for HQ to read it (2026-12-08) has no sales yet but may get them: it counts too, and so does one whose store was not read
   const scansHere = await prisma.receiptScan.findMany({
-    where: { customerId: customer.id, storeId, status: { in: ['HELD', 'AUTO'] }, createdAt: { gte: new Date(Date.now() - 3 * 3600_000) } }, select: { transactionIds: true },
+    where: { customerId: customer.id, createdAt: { gte: new Date(Date.now() - 3 * 3600_000) },
+      OR: [{ storeId, status: { in: ['HELD', 'AUTO'] } }, { status: 'HQ_CHECK', OR: [{ storeId }, { storeId: null }] }] },
+    select: { status: true, transactionIds: true },
   });
   const scanIds = scansHere.flatMap((s) => s.transactionIds);
-  const scannedHere = scanIds.length > 0 && (await prisma.pointsTransaction.count({ where: { id: { in: scanIds }, status: { notIn: [...NOT_A_SALE, TransactionStatus.VOIDED] } } })) > 0;
+  const scannedHere = scansHere.some((s) => s.status === 'HQ_CHECK')
+    || (scanIds.length > 0 && (await prisma.pointsTransaction.count({ where: { id: { in: scanIds }, status: { notIn: [...NOT_A_SALE, TransactionStatus.VOIDED] } } })) > 0);
   if (scannedHere)                            fraudFlags.push('RECEIPT_SCANNED');
   // Added after the customer left: held for a manager from HQ's amount (Settings > Sales review > Customer left a receipt)
   if (addOnOf?.ok && purchaseAmount >= rule('addOnHoldAmount')) fraudFlags.push('ADDED_AFTER_LEFT');
