@@ -5,17 +5,32 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Text } from './ScaledText';
 import { COLORS } from '../constants';
-import { checkForUpdate, dismissUpdate, startUpdate, installedVersion, type UpdateState } from '../utils/appUpdate';
+import { checkForUpdate, dismissUpdate, startUpdate, installedVersion, compareVersions, type UpdateState } from '../utils/appUpdate';
+import { releaseNotesApi } from '../services/api';
+import { notesFor, lineText, type Release } from '../utils/releaseNotes';
 import { haptic } from '../utils/haptics';
 
 const CHECK_EVERY_MS = 60 * 60_000;   // coming back to the front asks again at most once an hour
 
 /** "A new version is ready" (Not now allowed) or "Please update" (nothing else opens), from utils/appUpdate.ts. */
 export default function UpdatePrompt() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<UpdateState>({ kind: 'none' });
   const lastCheck = useRef(0);
+  // HQ's notes for the version waiting in the store (2026-12-14): a reason to update. On Android the store does not say which version
+  // it has, so it is the newest one marked out that is newer than this one.
+  const [news, setNews] = useState<Release | null>(null);
+  useEffect(() => {
+    if (state.kind === 'none') return;
+    let alive = true;
+    releaseNotesApi.get().then((r) => {
+      const n = notesFor(r.data?.data?.releases, installedVersion());
+      const pick = (state.storeVersion && n.newerOut.find((x) => compareVersions(x.version, state.storeVersion!) === 0)) || n.newerOut[0] || null;
+      if (alive) setNews(pick);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [state.kind, state.kind === 'none' ? null : state.storeVersion]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const run = () => {
@@ -51,6 +66,12 @@ export default function UpdatePrompt() {
           <Text style={s.version}>{state.storeVersion
             ? t('appUpdate.versions', { mine: installedVersion() ?? '?', latest: state.storeVersion })
             : t('appUpdate.yourVersion', { mine: installedVersion() ?? '?' })}</Text>
+          {news ? (
+            <View style={s.news}>
+              <Text style={s.newsTitle}>{t('appUpdate.inVersion', { version: news.version })}</Text>
+              {news.lines.slice(0, 4).map((l, k) => <Text key={k} style={s.newsLine}>{l.emoji}  {lineText(l, i18n.language)}</Text>)}
+            </View>
+          ) : null}
           <TouchableOpacity style={s.primaryBtn} onPress={update} accessibilityRole="button" activeOpacity={0.85}>
             <Text style={s.primaryText}>{t('appUpdate.update')}</Text>
           </TouchableOpacity>
@@ -75,6 +96,9 @@ const s = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '800', color: COLORS.text, textAlign: 'center' },
   body: { fontSize: 15, color: COLORS.textMuted, textAlign: 'center', marginTop: 8, lineHeight: 21 },
   version: { fontSize: 13, color: COLORS.textMuted, marginTop: 10, textAlign: 'center' },
+  news: { alignSelf: 'stretch', marginTop: 14, backgroundColor: '#F8FAFC', borderRadius: 14, padding: 12, gap: 6, borderWidth: 1, borderColor: '#E2E8F0' },
+  newsTitle: { fontSize: 12, fontWeight: '900', color: COLORS.secondary, letterSpacing: 0.5, textTransform: 'uppercase' },
+  newsLine: { fontSize: 14, color: COLORS.text, lineHeight: 20 },
   primaryBtn: { marginTop: 20, backgroundColor: COLORS.primary, borderRadius: 14, paddingVertical: 15, alignSelf: 'stretch', alignItems: 'center' },
   primaryText: { color: COLORS.white, fontSize: 16, fontWeight: '800' },
   laterBtn: { marginTop: 6, paddingVertical: 12, alignSelf: 'stretch', alignItems: 'center' },

@@ -9,10 +9,11 @@ import { useAppSettings } from '../../hooks/useAppSettings';
 import { useEngagementFlags } from '../../hooks/useEngagement';
 import TierUpHost from '../../components/engagement/TierUpHost';
 import CuatroGuide from '../../components/cuatro/CuatroGuide';
+import WhatsNewHost from '../../components/WhatsNewHost';
 import {
   HomeIcon, StarIcon, ClockIcon, MegaphoneIcon, TrophyIcon,
   BriefcaseIcon, ShoppingBagIcon, BellIcon, FlameIcon,
-  UserIcon, BookOpenIcon, ClipboardIcon, GiftIcon, AlertCircleIcon,
+  UserIcon, BookOpenIcon, ClipboardIcon, GiftIcon, AlertCircleIcon, SparklesIcon,
 } from '../../components/Icons';
 
 export default function CustomerLayout() {
@@ -60,6 +61,7 @@ export default function CustomerLayout() {
         { route: '/(customer)/notifications', icon: (p) => <BellIcon {...p} />,      label: t('nav.alerts'), badge: unreadCount },
         { route: '/(customer)/my-disputes',   icon: (p) => <ClipboardIcon {...p} />, label: t('nav.myDisputes') },
         { route: '/(customer)/guide',         icon: (p) => <BookOpenIcon {...p} />,  label: t('nav.guide') },
+        { route: '/(customer)/whats-new',     icon: (p) => <SparklesIcon {...p} />,  label: t('nav.whatsNew') },
         { route: '/(customer)/profile',       icon: (p) => <UserIcon {...p} />,      label: t('nav.profile') },
       ],
     },
@@ -90,10 +92,13 @@ export default function CustomerLayout() {
         <Tabs.Screen name="progress" />
         <Tabs.Screen name="gas-alerts" />
         <Tabs.Screen name="games" />
+        <Tabs.Screen name="whats-new" />
       </Tabs>
     </DrawerShell>
     {/* the one-time tier celebration, over every customer screen and the bottom bar (2026-10-24) */}
     <TierUpHost />
+    {/* "What's new in 1.9.7": once per version after an update (2026-12-14) */}
+    <WhatsNewHost />
     </View>
   );
 }

@@ -19,7 +19,7 @@ export type UpdateState =
 const DISMISS_KEY = 'app_update_dismissed';     // { version, at }: "Not now" for this store version
 const ASK_AGAIN_MS = 3 * 24 * 3600_000;         // ask again about the same version after 3 days
 const APP_STORE_ID = '6787270736';
-const STORE_URLS = {
+export const STORE_URLS = {
   android: 'https://play.google.com/store/apps/details?id=com.luckystop.app',
   ios: `https://apps.apple.com/app/id${APP_STORE_ID}`,
 };

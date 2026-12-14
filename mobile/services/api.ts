@@ -602,6 +602,11 @@ export const appThemeApi = {
   get: () => api.get('/app/theme'),
 };
 
+// What each app version brings and what is coming next (no sign-in needed; HQ writes them in admin Settings > App, 2026-12-14)
+export const releaseNotesApi = {
+  get: () => api.get('/app/release-notes'),
+};
+
 export const settingsAppApi = {
   get: () => api.get('/settings/app'),
 };
