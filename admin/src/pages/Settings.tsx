@@ -9,6 +9,7 @@ import { useAuthStore } from '../store/authStore';
 import { Page, PageHeader, Tabs, Card } from '../components/kit';
 import { C, FONT, INPUT, PRIMARY } from '../lib/theme';
 import AppVersionsCard from '../components/AppVersionsCard';
+import ReleaseNotesCard from '../components/ReleaseNotesCard';
 import ReceiptScanPanel from '../components/ReceiptScanPanel';
 import ReferralsPanel from '../components/ReferralsPanel';
 import ConfirmModal from '../components/ConfirmModal';
@@ -44,12 +45,13 @@ type Hit = { label: string; words: string; tab?: Tab; target?: string; href?: st
 const FIXED: Hit[] = [
   { label: 'Contact details in the app', words: 'support phone email hours help screen call', tab: 'app', target: 'business-row', where: 'App' },
   { label: 'App updates (oldest version allowed)', words: 'version update force old app store', tab: 'app', where: 'App' },
+  { label: "Update notes for customers (What's new, coming next)", words: "update notes release whats new what's new coming next changelog version", tab: 'app', where: 'App' },
   { label: 'Receipt scanning: on or off, who can use it, latest scans', words: 'receipt scan photo test phones everyone', tab: 'receipts', where: 'Receipt scanning' },
   { label: 'Refer a friend: rewards, minimum purchase, limits', words: 'referral invite friend code reward', tab: 'rewards', where: 'Rewards & offers' },
   { label: 'Deal limits: largest discount per category', words: 'deal discount limit category suggestion', href: '/labels?tab=deals&view=settings', where: 'Labels page (Deals, Settings)' },
   { label: 'Cuatro, the mascot: on or off, where he shows up, his name', words: 'cuatro mascot clover guide tip home empty push voice name', href: '/cuatro', where: 'Cuatro page' },
   { label: "What Cuatro says: HQ's own lines", words: 'cuatro mascot lines says message tip words', href: '/cuatro?tab=says', where: 'Cuatro page' },
-  { label: 'Seasonal app theme (Halloween, Thanksgiving, Christmas)', words: 'theme season seasonal look halloween thanksgiving christmas holiday colors', href: '/cuatro?tab=look', where: 'Cuatro page (App look)' },
+  { label: 'Seasonal app theme (Halloween, Thanksgiving, Christmas, New Year)', words: 'theme season seasonal look halloween thanksgiving christmas new year fireworks holiday colors', href: '/cuatro?tab=look', where: 'Cuatro page (App look)' },
   { label: 'Flash deals', words: 'flash deal countdown push', href: '/offers?tab=flash', where: 'Offers page' },
   { label: 'Challenge of the week', words: 'weekly challenge featured week', href: '/offers?tab=challenges&open=weeklyChallenge', where: 'Offers page (Challenges)' },
   { label: 'Birthday gift', words: 'birthday gift greeting points', href: '/offers?tab=welcome&open=birthday', where: 'Offers page (Joining & birthday)' },
@@ -205,7 +207,7 @@ export default function Settings() {
           <BusinessCard />
           <Card padding={16}>
             <div style={{ fontSize: FONT.section, fontWeight: 700, color: C.text }}>Seasonal look</div>
-            <p style={{ fontSize: FONT.small, color: C.muted, margin: '6px 0 0' }}>The app's seasonal theme (Halloween, Thanksgiving, Christmas) moved to <Link to="/cuatro?tab=look">Cuatro &gt; App look</Link>.</p>
+            <p style={{ fontSize: FONT.small, color: C.muted, margin: '6px 0 0' }}>The app's seasonal theme (Halloween, Thanksgiving, Christmas, New Year) moved to <Link to="/cuatro?tab=look">Cuatro &gt; App look</Link>.</p>
           </Card>
           {isDevAdmin ? (
             <div>
@@ -218,6 +220,10 @@ export default function Settings() {
               <p style={{ fontSize: FONT.small, color: C.muted, margin: '6px 0 0' }}>The oldest app version allowed is set by the Dev Admin.</p>
             </Card>
           )}
+          <div>
+            <ReleaseNotesCard />
+            <LastChanged actions={['APP_RELEASE_NOTES_UPDATE']} />
+          </div>
         </div>
       )}
 

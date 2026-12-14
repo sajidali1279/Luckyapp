@@ -677,7 +677,7 @@ export const settingsApi = {
   saveFeatures: (features: Record<string, boolean>) => api.put('/settings/features', { features }),
   saveBusiness: (data: { supportPhone: string; supportEmail: string; supportHours: string }) => api.put('/settings/business', data),
   // The joining bonus (2026-10-17): on/off, days, items (an item without a key is new)
-  saveTheme: (data: { preset?: 'NONE' | 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'GAME_DAY'; startsOn?: string | null; endsOn?: string | null; intro?: boolean; background?: boolean }) => api.put('/settings/theme', data),
+  saveTheme: (data: { preset?: 'NONE' | 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'NEW_YEAR' | 'GAME_DAY'; startsOn?: string | null; endsOn?: string | null; intro?: boolean; background?: boolean }) => api.put('/settings/theme', data),
   saveWelcome: (data: {
     enabled?: boolean; days?: number; items?: { key?: string; name: string; nameEs: string; emoji: string; active: boolean }[];
     minSpend?: number; stores?: Record<string, { enabled: boolean; minSpend: number | null; items: string[] | null }>;
@@ -839,6 +839,13 @@ export const receiptScanApi = {
 export const appVersionApi = {
   get: () => api.get('/app/version'),
   save: (data: { android: string; ios: string }) => api.put('/app/versions', data),   // the oldest version allowed per platform
+};
+
+// Update notes for customers (2026-12-14, Settings > App): what each app version brings and what is coming next
+export interface NoteRelease { version: string; out: boolean; date: string | null; lines: { emoji: string; en: string; es: string }[] }
+export const releaseNotesApi = {
+  get: () => api.get('/app/release-notes'),
+  save: (data: { releases: NoteRelease[]; updatedAt: string | null }) => api.put('/app/release-notes', data),
 };
 
 // Analytics tabs (Dev Admin): the same window as the Analytics page (range, or from/to) and an optional store

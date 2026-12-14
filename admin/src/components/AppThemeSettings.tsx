@@ -12,7 +12,7 @@ import { Button, Card, Badge, Field, Notice } from './kit';
 import { useSettings, LastChanged } from './SettingsCards';
 import { useDraft, useUnsaved } from '../lib/unsaved';
 
-type Preset = 'NONE' | 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'GAME_DAY';
+type Preset = 'NONE' | 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'NEW_YEAR' | 'GAME_DAY';
 interface Theme { preset: Preset; startsOn: string | null; endsOn: string | null; intro: boolean; background: boolean; presets: string[]; active: { preset: Preset; today: string; until: string | null } }
 // What the boxes hold: a date not set is an empty box
 type Form = { preset: Preset; startsOn: string; endsOn: string; intro: boolean; background: boolean };
@@ -23,6 +23,7 @@ const LOOKS: { value: Preset; emoji: string; name: string; says: string }[] = [
   { value: 'HALLOWEEN', emoji: '🎃', name: 'Halloween', says: "A laughing jack-o'-lantern opens its mouth and the dashboard pops out of it. Bats, ghosts and spiders drift behind the dashboards." },
   { value: 'THANKSGIVING', emoji: '🦃', name: 'Thanksgiving', says: 'A turkey fans out its tail, gobbles, and the dashboard comes out of a burst of autumn colours. Falling leaves, an acorn, wheat, a pie and a pumpkin drift behind the dashboards.' },
   { value: 'CHRISTMAS', emoji: '🎄', name: 'Christmas', says: 'A gift box drops into the snow, shakes, pops its lid, and the dashboard comes out of the light inside. Snowflakes, a star, a tree, an ornament, a candy cane and a gift drift behind the dashboards.' },
+  { value: 'NEW_YEAR', emoji: '🎆', name: 'New Year', says: 'Cuatro wears a party hat. The first time Home opens each day he blows a noisemaker and fireworks burst over the screen: before Dec 31 he counts the days, on Dec 31 the hours and then the minutes to midnight, and in January he cheers "Happy New Year!" with confetti. No opening animation or background shapes for this one yet (the normal look shows). Needs app 1.9.7; older apps show the normal look.' },
   { value: 'GAME_DAY', emoji: '🏈', name: 'Game day', says: 'For Super Bowl weekend (the app never shows that name: it belongs to the NFL). A field goal sails through the posts, confetti flies and the dashboard pops out. Footballs, a helmet, goal posts and a trophy drift behind the dashboards.' },
 ];
 
