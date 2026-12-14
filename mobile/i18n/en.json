@@ -187,7 +187,8 @@
     "badges": "Badges",
     "gasAlerts": "Gas price alerts",
     "myProgress": "My progress",
-    "priceCheck": "Price Check"
+    "priceCheck": "Price Check",
+    "whatsNew": "What's new"
   },
   "navGroup": {
     "main": "Main",
@@ -3319,7 +3320,8 @@
     "versions": "Your version {{mine}} · New version {{latest}}",
     "update": "Update now",
     "notNow": "Not now",
-    "yourVersion": "Your version {{mine}}"
+    "yourVersion": "Your version {{mine}}",
+    "inVersion": "New in version {{version}}"
   },
   "invite": {
     "title": "Invite friends",
@@ -3936,7 +3938,13 @@
     "tipPitch6": "Calling all local businesses! 📣 Get featured in the Lucky Stop app. It only takes a minute to ask.",
     "tipPitchAfterAd": "Liked that one? Your business can be on my sign too! 🪧",
     "signYours": "YOUR BUSINESS HERE",
-    "signYoursTag": "You?"
+    "signYoursTag": "You?",
+    "greet_NEW_YEAR": "Happy New Year! 🎆 Like my party hat?",
+    "nyDays": "Only {{n}} days to {{year}}! 🎆",
+    "nyHours": "About {{n}} hours to {{year}}! 🎆",
+    "nyMinutes": "Only {{n}} minutes to {{year}}! 🎆",
+    "nyAlmost": "It's almost {{year}}! Get ready! 🎆",
+    "nyHappy": "Happy New Year! 🎉 Here's to a lucky {{year}}!"
   },
   "storePicker": {
     "title": "Choose a store",
@@ -4000,5 +4008,25 @@
     "inDh": "{{d}}d {{h}}h",
     "remindShort": "Remind me",
     "remindOnShort": "On"
+  },
+  "whatsNew": {
+    "title": "What's new in {{version}}",
+    "thanks": "Thanks for updating! Here's what changed.",
+    "comingNext": "Coming next",
+    "around": "around {{date}}",
+    "soon": "soon",
+    "gotIt": "Got it",
+    "seeAll": "See all updates",
+    "a11yClose": "Close what's new",
+    "screenTitle": "What's new",
+    "yourVersion": "You have version {{version}}",
+    "thisUpdate": "This update",
+    "version": "Version {{version}}",
+    "outNowPill": "Out now",
+    "outNow": "Already in the store: update to get it.",
+    "update": "Update",
+    "earlier": "Earlier updates",
+    "empty": "No update notes yet. Check back after the next update.",
+    "loadError": "Could not load the update notes."
   }
 }

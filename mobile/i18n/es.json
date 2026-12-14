@@ -187,7 +187,8 @@
     "badges": "Insignias",
     "gasAlerts": "Alertas de gasolina",
     "myProgress": "Mi progreso",
-    "priceCheck": "Verificar Precio"
+    "priceCheck": "Verificar Precio",
+    "whatsNew": "Novedades"
   },
   "navGroup": {
     "main": "Principal",
@@ -3319,7 +3320,8 @@
     "versions": "Tu versión {{mine}} · Nueva versión {{latest}}",
     "update": "Actualizar ahora",
     "notNow": "Ahora no",
-    "yourVersion": "Tu versión {{mine}}"
+    "yourVersion": "Tu versión {{mine}}",
+    "inVersion": "Nuevo en la versión {{version}}"
   },
   "invite": {
     "title": "Invita a tus amigos",
@@ -3936,7 +3938,13 @@
     "tipPitch6": "¡Atención, negocios locales! 📣 Aparezcan en la app de Lucky Stop. Pedirlo toma solo un minuto.",
     "tipPitchAfterAd": "¿Te gustó? ¡Tu negocio también puede estar en mi letrero! 🪧",
     "signYours": "TU NEGOCIO AQUÍ",
-    "signYoursTag": "¿Tú?"
+    "signYoursTag": "¿Tú?",
+    "greet_NEW_YEAR": "¡Feliz Año Nuevo! 🎆 ¿Te gusta mi gorro de fiesta?",
+    "nyDays": "¡Solo faltan {{n}} días para el {{year}}! 🎆",
+    "nyHours": "¡Faltan unas {{n}} horas para el {{year}}! 🎆",
+    "nyMinutes": "¡Solo faltan {{n}} minutos para el {{year}}! 🎆",
+    "nyAlmost": "¡Ya casi es {{year}}! ¡Prepárate! 🎆",
+    "nyHappy": "¡Feliz Año Nuevo! 🎉 ¡Por un {{year}} de mucha suerte!"
   },
   "storePicker": {
     "title": "Elige una tienda",
@@ -4000,5 +4008,25 @@
     "inDh": "{{d}}d {{h}}h",
     "remindShort": "Avísame",
     "remindOnShort": "Activo"
+  },
+  "whatsNew": {
+    "title": "Novedades de la versión {{version}}",
+    "thanks": "¡Gracias por actualizar! Esto es lo que cambió.",
+    "comingNext": "Lo que viene",
+    "around": "alrededor del {{date}}",
+    "soon": "pronto",
+    "gotIt": "Entendido",
+    "seeAll": "Ver todas las novedades",
+    "a11yClose": "Cerrar novedades",
+    "screenTitle": "Novedades",
+    "yourVersion": "Tienes la versión {{version}}",
+    "thisUpdate": "Esta actualización",
+    "version": "Versión {{version}}",
+    "outNowPill": "Ya disponible",
+    "outNow": "Ya está en la tienda: actualiza para tenerlo.",
+    "update": "Actualizar",
+    "earlier": "Actualizaciones anteriores",
+    "empty": "Aún no hay novedades. Vuelve después de la próxima actualización.",
+    "loadError": "No se pudieron cargar las novedades."
   }
 }

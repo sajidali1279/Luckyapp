@@ -44,6 +44,7 @@ import { tips, answer, TOPICS, type Ctx, type Line, type Topic, TOUR, tourStop, 
 import { hasGuideEvent, takeGuideEvent } from './guideEvents';
 import RunningTurkey, { TURKEY_H } from './RunningTurkey';
 import { Sled, Gift, SLED_W, SLED_H, SLED_DECK, GIFT_W, GIFT_H } from './ChristmasSled';
+import Fireworks, { PartyHorn } from './Fireworks';
 import PromoSign, { SIGN_W } from './PromoSign';
 import { promoSeen } from '../../utils/promoSeen';
 
@@ -102,7 +103,7 @@ const dayMs = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); r
 const SLEEP_AFTER = 60_000, SLEEP_AFTER_NIGHT = 25_000;   // untouched this long on the bar, he dozes off
 const TURKEY_KEY = 'cuatro_turkey_day';   // the day the Thanksgiving chase last played on this phone (once a day per phone)
 // the holiday scenes on Home, once a day per phone each: the day each last played
-const SCENE_KEYS: Partial<Record<Costume, string>> = { THANKSGIVING: TURKEY_KEY, CHRISTMAS: 'cuatro_sled_day' };
+const SCENE_KEYS: Partial<Record<Costume, string>> = { THANKSGIVING: TURKEY_KEY, CHRISTMAS: 'cuatro_sled_day', NEW_YEAR: 'cuatro_newyear_day' };
 const GIFT_LIFE = 22_000;   // the Christmas gift waits on the bar this long for a tap
 const isNight = () => { const hr = new Date().getHours(); return hr >= 21 || hr < 5; };
 
@@ -220,6 +221,8 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
   const sledY = useRef(new Animated.Value(0)).current;
   const [sled, setSled] = useState(false);
   const [gift, setGift] = useState<{ x: number; id: number } | null>(null);
+  const [fireworks, setFireworks] = useState<{ cx: number; id: number } | null>(null);   // New Year
+  const [horn, setHorn] = useState(0);
   const [signSide, setSignSide] = useState<'left' | 'right'>('left');
 
   const [face, setFaceState] = useState<Face>('happy');
@@ -762,6 +765,51 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
     sceneDone();
     peek({ fromLeft: true, line: t('guide.sledOops') });
   };
+  /** New Year: by the phone's clock, the days or hours to midnight on Dec 31 (from Dec 26 or whenever HQ starts it), "Happy New Year"
+   *  in January (happy: with confetti), the plain hello any other month. */
+  const newYearLine = (): { text: string; happy: boolean } => {
+    const now = new Date(), month = now.getMonth();
+    if (month === 0) return { text: t('guide.nyHappy', { year: now.getFullYear() }), happy: true };
+    if (month !== 11) return { text: t('guide.greet_NEW_YEAR'), happy: false };
+    const year = now.getFullYear() + 1;
+    if (now.getDate() < 31) return { text: t('guide.nyDays', { n: 32 - now.getDate(), year }), happy: false };
+    const mins = Math.ceil((new Date(year, 0, 1).getTime() - now.getTime()) / 60_000);
+    if (mins > 90) return { text: t('guide.nyHours', { n: Math.round(mins / 60), year }), happy: false };
+    if (mins > 1) return { text: t('guide.nyMinutes', { n: mins, year }), happy: false };
+    return { text: t('guide.nyAlmost', { year }), happy: false };
+  };
+  /** New Year: up from behind the bar in his party hat, a toot on the noisemaker, fireworks over the bar, and the countdown (or the
+   *  happy new year, with confetti). */
+  const newYear = async () => {
+    const my = fresh(); stopAll(); closeBubble(); setMode('busy');
+    run.greeted = true;   // the fireworks are his holiday hello this time
+    const tx = spotX(), ty = floorY();
+    setFace('joy'); setFx({}); setBits({}); setGloves(['fist', 'fist']); rig.armL.setValue(-62); rig.armR.setValue(-62);
+    place(tx, dims.current.h + 8);
+    await play(Animated.parallel([to(y, ty, 440, Easing.linear), lift(peakFor(dims.current.h + 8, ty, 40), 440)]));
+    if (!still(my)) return;
+    place(tx, ty);
+    if (!(await land(my))) return;
+    // he looks up and toots; the rockets go up
+    setFace('wow');
+    play(to(rig.gazeY, -6, 220));
+    setHorn(Date.now());
+    setFireworks({ cx: tx + SIZE / 2, id: Date.now() });
+    haptic.tap();
+    later(700, () => { if (still(my)) haptic.tap(); });
+    later(1200, () => { if (still(my)) haptic.tap(); });
+    await pause(1500);
+    if (!still(my)) return;
+    const line = newYearLine();
+    setFace('joy'); setGloves(['open', 'open']);
+    play(Animated.parallel([arms(60, 60, 240), to(rig.gazeY, 0, 220)]));
+    if (line.happy) setBits({ confetti: Date.now() });
+    haptic.success();
+    setMode('bar'); run.where = 'bar';
+    say(line.text, 4400);
+    sceneDone();
+    settle(my, 4500);
+  };
   /** The gift was tapped open: off to the Rewards catalog, and he says why once he is free to talk. */
   const openGift = () => {
     setGift(null);
@@ -807,7 +855,7 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
         later(500, () => { if (modeRef.current === 'bar') welcomeBack(); });
       } else if (c && !run.greeted) {
         run.greeted = true;
-        later(600, () => { if (modeRef.current === 'bar' && !bubbleRef.current) { setFace('joy'); say(t(`guide.greet_${c}`), 3400); later(3500, () => { if (modeRef.current === 'bar') setFace('happy'); }); } });
+        later(600, () => { if (modeRef.current === 'bar' && !bubbleRef.current) { setFace('joy'); say(c === 'NEW_YEAR' ? newYearLine().text : t(`guide.greet_${c}`), 3400); later(3500, () => { if (modeRef.current === 'bar') setFace('happy'); }); } });
       } else if (!run.greeted) {
         // no holiday: good morning, good night or happy weekend, by the phone's clock
         run.greeted = true;
@@ -1219,17 +1267,19 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
       else if (run.where === 'tab' && run.peeks >= 2) showTab(null);
       else later(run.peeks ? 700 : 1800, () => { peek(); });
     };
-    // a holiday scene the first time Home opens each day: the turkey chase on Thanksgiving, the sled run on Christmas (never while he is
+    // a holiday scene the first time Home opens each day: the turkey chase on Thanksgiving, the sled run on Christmas, the fireworks at New Year (never while he is
     // sent away, or with reduced motion)
     const holiday = costumeRef.current;
     const sceneKey = holiday ? SCENE_KEYS[holiday] : undefined;
     if (sceneKey && !dims.current.reduce && !s?.away && dims.current.screen === 'home') {
       // after the seasonal opening is over or skipped (2026-11-17: it started 3 s in and cut the chase off half way), and marked as seen
       // only once he has run it to the end (sceneDone), so a scene cut short plays again next time
-      Promise.all([AsyncStorage.getItem(sceneKey), introSettled()]).then(([day]) => {
+      // reduced motion asked here too (2026-12-14): the hook's first answer comes a moment after this runs, so on a phone with reduce
+      // motion on the turkey and the sled still ran on the first opening
+      Promise.all([AsyncStorage.getItem(sceneKey), introSettled(), AccessibilityInfo.isReduceMotionEnabled().catch(() => false)]).then(([day, , calm]) => {
         if (!live.current) return;
-        if (day === dayKey()) { start(); return; }
-        later(400, () => { if (holiday === 'CHRISTMAS') sledRun(); else chase(); });
+        if (day === dayKey() || calm) { start(); return; }
+        later(400, () => { if (holiday === 'CHRISTMAS') sledRun(); else if (holiday === 'NEW_YEAR') newYear(); else chase(); });
       }).catch(() => { if (live.current) start(); });
     } else start();
     // blinking, now and then, with open eyes
@@ -1343,6 +1393,8 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
           <Gift key={gift.id} from={SLED_DECK + 12} life={GIFT_LIFE} label={t('guide.giftA11y', { name })} onOpened={openGift} onGone={() => setGift(null)} />
         </View>
       ) : null}
+      {/* New Year: the fireworks, behind him */}
+      {fireworks ? <Fireworks key={fireworks.id} cx={fireworks.cx} floor={h - H * 0.55} w={w} onDone={() => setFireworks(null)} /> : null}
       {sled ? (
         <Animated.View pointerEvents="none" style={[s.sled, { top: h - SLED_H + 3, transform: [{ translateX: Animated.add(x, (SIZE - SLED_W) / 2) }, { translateY: sledY }] }]}>
           <Sled />
@@ -1370,6 +1422,7 @@ function Guide({ name, w, h, menuOpen }: { name: string; w: number; h: number; m
           {bits.hearts ? <Hearts /> : null}
           {bits.zzz ? <Zzz /> : null}
           {bits.confetti && !reduce ? <Confetti key={bits.confetti} /> : null}
+          {horn ? <PartyHorn key={horn} size={SIZE} h={H} onDone={() => setHorn(0)} /> : null}
         </Animated.View>
       </Animated.View>
 

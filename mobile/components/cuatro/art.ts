@@ -395,11 +395,11 @@ export const STAR_BOX = { x: -32, y: -32, w: 64, h: 64 };
 // ------------------------------------------------------------------ costumes (2026-10-28)
 // A hat for each of HQ's seasonal themes (admin Settings > App), worn while that theme is on. Hats rise above the box, so they are
 // drawn in COSTUME_BOX: the same units, taller at the top; CuatroRig lines it up with the rest. The sprout is hidden under a hat.
-export type Costume = 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'GAME_DAY';
-export const COSTUMES: Costume[] = ['HALLOWEEN', 'THANKSGIVING', 'CHRISTMAS', 'GAME_DAY'];
+export type Costume = 'HALLOWEEN' | 'THANKSGIVING' | 'CHRISTMAS' | 'NEW_YEAR' | 'GAME_DAY';
+export const COSTUMES: Costume[] = ['HALLOWEEN', 'THANKSGIVING', 'CHRISTMAS', 'NEW_YEAR', 'GAME_DAY'];
 export const COSTUME_BOX = { x: -290, y: -390, w: 580, h: 698 };
 /** How far each hat rises above the box's top, in drawing units (for the speech bubble and the tab). */
-export const COSTUME_RISE: Record<Costume, number> = { HALLOWEEN: 108, THANKSGIVING: 82, CHRISTMAS: 92, GAME_DAY: 34 };
+export const COSTUME_RISE: Record<Costume, number> = { HALLOWEEN: 108, THANKSGIVING: 82, CHRISTMAS: 92, NEW_YEAR: 114, GAME_DAY: 34 };
 const ORANGE = '#FF8A1F';
 
 export function costume(kind: Costume): Layer {
@@ -433,6 +433,21 @@ export function costume(kind: Costume): Layer {
       { k: 'path', d: 'M-40 -264 C-20 -298 10 -320 42 -324', stroke: '#FF6B7A', sw: 7, op: 0.6 },
       { k: 'path', d: 'M-112 -228 Q0 -250 114 -228 Q124 -212 114 -196 Q0 -218 -112 -196 Q-122 -212 -112 -228Z', fill: '#FFFFFF', stroke: INK, sw: 8 },
       { k: 'circle', cx: 122, cy: -262, r: 26, fill: '#FFFFFF', stroke: INK, sw: 8 },
+    ] }] };
+  }
+  if (kind === 'NEW_YEAR') {
+    // a striped party hat (2026-12-14), tipped to one side, with a gold pompom
+    return { shapes: [{ k: 'g', tf: 'rotate(9 0 -200)', kids: [
+      { k: 'path', d: 'M-16 -350 L-28 -366 M8 -354 L8 -376 M32 -350 L44 -366 M-10 -342 L-28 -344 M26 -342 L44 -344', stroke: GOLD, sw: 9 },
+      { k: 'path', d: 'M-66 -200 L8 -346 L74 -200 Q4 -186 -66 -200Z', fill: '#7C3AED', stroke: INK, sw: 9 },
+      { k: 'path', d: 'M-40 -226 L-8 -292', stroke: '#A78BFA', sw: 7, op: 0.7 },
+      { k: 'path', d: 'M-49.8 -232 Q5 -222 59.5 -232 L51.4 -250 Q5 -241 -40.7 -250Z', fill: GOLD, stroke: INK, sw: 5 },
+      { k: 'path', d: 'M-23.4 -284 Q6 -277 36 -284 L28.8 -300 Q6 -294 -15.3 -300Z', fill: '#F472B6', stroke: INK, sw: 5 },
+      { k: 'circle', cx: -12, cy: -266, r: 6, fill: '#FFFFFF' },
+      { k: 'circle', cx: 26, cy: -262, r: 6, fill: '#FFFFFF' },
+      { k: 'circle', cx: 8, cy: -320, r: 5, fill: '#FFFFFF' },
+      { k: 'path', d: 'M-70 -194 Q4 -178 78 -194 L74 -208 Q4 -192 -66 -208Z', fill: '#22D3EE', stroke: INK, sw: 6 },
+      { k: 'circle', cx: 8, cy: -350, r: 15, fill: GOLD, stroke: INK, sw: 6 },
     ] }] };
   }
   // GAME_DAY: a red cap with a white star
