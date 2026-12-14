@@ -84,6 +84,7 @@ import { getInventoryAnalytics } from '../controllers/inventoryAnalytics.control
 import { getStoreBadges } from '../controllers/storeBadges.controller';
 import { getRestockInsights, getDemandInsights, getRewardsHotFoodInsights } from '../controllers/inventoryInsights.controller';
 import { getAppVersion, updateAppVersions } from '../controllers/appVersion.controller';
+import { getReleaseNotes, putReleaseNotes } from '../controllers/releaseNotes.controller';
 import { hqReadReceipt, hqLinkReceipt } from '../controllers/hqReceipt.controller';
 import {
   pdiMeta, listPdiInvoices, createPdiInvoice, getPdiInvoice, updatePdiInvoice, rereadPdiInvoice, downloadPdiFile, deletePdiInvoice,
@@ -282,6 +283,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 router.get('/referrals/check', checkReferralCode);                                  // Whose invite code it is (no sign-in: the sign-up screen)
 router.get('/app/theme', getAppTheme);                                             // What theme the app shows today (no sign-in: asked when the app opens)
 router.get('/app/version', getAppVersion);                                         // Latest + minimum app version per platform (no sign-in: asked when the app opens)
+router.get('/app/release-notes', getReleaseNotes);                                 // What each app version brings + what is coming next (no sign-in: the app asks it)
 router.post('/auth/register', register);                                          // New customer signup
 router.post('/auth/login', login);
 router.post('/auth/hq-ping', authenticate, requireRole(Role.STORE_MANAGER), hqPingRoute);        // HQ's "still here" signal (only Super Admins tracked)
@@ -535,6 +537,7 @@ router.post('/referrals/claim', authenticate, requireRole(Role.CUSTOMER), claimR
 router.get('/referrals', authenticate, requireRole(Role.SUPER_ADMIN), listReferrals);            // HQ: every referral with totals
 router.put('/referrals/settings', authenticate, requireRole(Role.SUPER_ADMIN), updateReferralSettings);
 router.put('/app/versions', authenticate, requireRole(Role.DEV_ADMIN), updateAppVersions);   // Set them (Billing > Platform Settings)
+router.put('/app/release-notes', authenticate, requireRole(Role.SUPER_ADMIN), putReleaseNotes);   // HQ writes them (Settings, 2026-12-14)
 router.get('/analytics/customers',  authenticate, requireRole(Role.DEV_ADMIN), getCustomerInsights);   // Active, new, repeat, cohorts, lapsed
 router.get('/analytics/promotions', authenticate, requireRole(Role.DEV_ADMIN), getPromotionInsights);  // Per promotion sales + lift, challenges
 router.get('/analytics/points',     authenticate, requireRole(Role.DEV_ADMIN), getPointsInsights);     // Earned vs redeemed, outstanding
