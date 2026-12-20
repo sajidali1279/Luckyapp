@@ -1,4 +1,4 @@
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, StyleSheet, Animated, TouchableOpacity } from 'react-native';
 import { Text } from './ScaledText';
 import { useEffect, useRef } from 'react';
 import { GasPumpIcon, TruckIcon } from './Icons';
@@ -46,12 +46,14 @@ function PriceRow({
 }
 
 export default function GasPriceCard({
-  gasPrice, dieselPrice, gasUpdatedAt, dieselUpdatedAt,
+  gasPrice, dieselPrice, gasUpdatedAt, dieselUpdatedAt, onChange,
 }: {
   gasPrice: number | null | undefined;
   dieselPrice: number | null | undefined;
   gasUpdatedAt: string | null | undefined;
   dieselUpdatedAt: string | null | undefined;
+  /** Shows a Change price button (2026-12-20) */
+  onChange?: () => void;
 }) {
   const { t } = useTranslation();   // the labels follow the app's language (audit 2026-11-11: they were always English)
   const gasChanged = useRecentlyChanged(gasUpdatedAt);
@@ -67,6 +69,11 @@ export default function GasPriceCard({
       {dieselPrice != null && (
         <PriceRow icon={<TruckIcon size={16} color="#fff" strokeWidth={2} />} label={t('customerHome.diesel')} price={dieselPrice} changed={dieselChanged} />
       )}
+      {onChange && (
+        <TouchableOpacity style={s.changeBtn} onPress={onChange} accessibilityRole="button" activeOpacity={0.8}>
+          <Text style={s.changeBtnText}>{t('gasEdit.change')} ›</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -81,6 +88,8 @@ const s = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 14, paddingVertical: 7,
   },
+  changeBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 42, marginHorizontal: 10, marginTop: 5, marginBottom: 6, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.16)' },
+  changeBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
   rowLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rowRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { color: 'rgba(255,255,255,0.75)', fontSize: 13, fontWeight: '700' },

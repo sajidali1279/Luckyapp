@@ -20,7 +20,7 @@ import { useAuthStore, isStoreManagerOrAbove } from '../../store/authStore';
 import { COLORS } from '../../constants';
 import {
   PackageIcon, ClipboardIcon, TrendingUpIcon, InboxIcon, ChevronRightIcon, BellIcon,
-  AlertTriangleIcon, CalendarIcon, MessageCircleIcon, HeadphonesIcon,
+  AlertTriangleIcon, CalendarIcon, MessageCircleIcon, HeadphonesIcon, GasPumpIcon,
 } from '../../components/Icons';
 import ErrorState from '../../components/ErrorState';
 import DashboardWatermark from '../../components/DashboardWatermark';
@@ -93,7 +93,7 @@ export default function ManagerHome() {
     queryFn: storesApi.accessible,
     staleTime: 5 * 60 * 1000,
   });
-  const stores: { id: string; name: string }[] = storesData?.data?.data ?? [];
+  const stores: { id: string; name: string; gasPricePerGallon?: number | null; dieselPricePerGallon?: number | null }[] = storesData?.data?.data ?? [];
   useEffect(() => {
     if (!selectedStoreId && stores.length > 0) setSelectedStoreId(stores[0].id);
   }, [stores]);
@@ -101,6 +101,11 @@ export default function ManagerHome() {
   // time - a multi-store manager picks which via the chip row in the
   // header, same pattern as Offers/Banners/Schedule.
   const storeId = selectedStoreId || user?.storeIds?.[0];
+  const priced = stores.find((st) => st.id === storeId);
+  const gasLine = [
+    priced?.gasPricePerGallon != null ? `${t('customerHome.gas')} $${priced.gasPricePerGallon.toFixed(2)}` : '',
+    priced?.dieselPricePerGallon != null ? `${t('customerHome.diesel')} $${priced.dieselPricePerGallon.toFixed(2)}` : '',
+  ].filter(Boolean).join(' · ');
 
   const { data: activeListData } = useQuery({
     queryKey: ['order-list-active', storeId],
@@ -330,6 +335,18 @@ export default function ManagerHome() {
               )}
             </TouchableOpacity>
           </View>
+
+          {/* The store's gas prices, with the way to change them (2026-12-20) */}
+          {gasLine !== '' && (
+            <TouchableOpacity style={s.gasRow} onPress={() => router.push('/(manager)/gas-price')} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`${t('gasEdit.homeLabel')}: ${gasLine}. ${t('gasEdit.change')}`}>
+              <View style={[s.quickIconBox, { backgroundColor: COLORS.managerPrimary + '15' }]}><GasPumpIcon size={20} color={COLORS.managerPrimary} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.quickLabel}>{t('gasEdit.homeLabel')}</Text>
+                <Text style={s.gasLine}>{gasLine}</Text>
+              </View>
+              <Text style={s.gasChange}>{t('gasEdit.change')} ›</Text>
+            </TouchableOpacity>
+          )}
         </Animated.View>
 
         {/* ── Pending alert banner ── */}
@@ -607,6 +624,12 @@ const s = StyleSheet.create({
     marginBottom: 10,
   },
   quickCardWide: { flex: 1.5 },
+  gasRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, marginBottom: 10,
+    shadowColor: COLORS.managerPrimary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 12, elevation: 3,
+  },
+  gasLine: { fontSize: 16, fontWeight: '800', color: COLORS.text, marginTop: 2 },
+  gasChange: { fontSize: 14, fontWeight: '800', color: COLORS.managerPrimary },
   quickCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',

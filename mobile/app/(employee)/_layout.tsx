@@ -6,15 +6,17 @@ import { notificationsApi, hotFoodApi, chatApi } from '../../services/api';
 import { useAuthStore } from '../../store/authStore';
 import DrawerShell, { NavGroup, NavItem } from '../../components/DrawerShell';
 import ShiftCheckIn from '../../components/ShiftCheckIn';
+import { useAppSettings } from '../../hooks/useAppSettings';
 import {
   HomeIcon, CameraIcon, CalendarIcon, MessageCircleIcon,
   ClipboardIcon, BellIcon, TrophyIcon, PackageIcon, FlameIcon,
-  UserIcon, BookOpenIcon, FileCheckIcon, ListChecksIcon, TagIcon, ClockIcon, DollarSignIcon,
+  UserIcon, BookOpenIcon, FileCheckIcon, ListChecksIcon, TagIcon, ClockIcon, DollarSignIcon, GasPumpIcon,
 } from '../../components/Icons';
 
 export default function EmployeeLayout() {
   const { t } = useTranslation();
   const { user } = useAuthStore();
+  const app = useAppSettings();
 
   // Across every store the employee is assigned to, not just their first , 
   // otherwise a multi-store employee's badge only ever reflected one store.
@@ -54,6 +56,7 @@ export default function EmployeeLayout() {
         { route: '/(employee)/scan', icon: (p) => <CameraIcon {...p} />, label: t('nav.scanGrant') },
         { route: '/(employee)/recent', icon: (p) => <ClockIcon {...p} />, label: t('nav.recentSales') },
         { route: '/(employee)/price-check', icon: (p) => <DollarSignIcon {...p} />, label: t('nav.priceCheck') },
+        ...(app.features.employeeGasPrices ? [{ route: '/(employee)/gas-price', icon: (p: any) => <GasPumpIcon {...p} />, label: t('nav.gasPrice') }] : []),
       ],
     },
     {
@@ -90,6 +93,7 @@ export default function EmployeeLayout() {
         <Tabs.Screen name="scan" />
         <Tabs.Screen name="recent" />
         <Tabs.Screen name="price-check" />
+        <Tabs.Screen name="gas-price" />
         <Tabs.Screen name="schedule" />
         <Tabs.Screen name="chat" />
         <Tabs.Screen name="requests" />

@@ -26,6 +26,7 @@ import {
 import { NoticeStack, usePinnedNotices } from '../../components/NoticeBanner';
 import DashboardWatermark from '../../components/DashboardWatermark';
 import GasPriceCard from '../../components/GasPriceCard';
+import { useAppSettings } from '../../hooks/useAppSettings';
 import { useCurrentStoreId } from '../../utils/geo';
 import { pctLabel } from '../../utils/offerRate';
 import { roleName } from '../../utils/roleName';
@@ -54,6 +55,7 @@ function fmtTime(iso: string) {
 
 export default function EmployeeHomeScreen() {
   const { t } = useTranslation();
+  const app = useAppSettings();
   const { user } = useAuthStore();
   const firstName = user?.name?.split(' ')[0] || 'there';
   const initial = (user?.name || user?.phone || '?')[0].toUpperCase();
@@ -268,6 +270,7 @@ export default function EmployeeHomeScreen() {
             dieselPrice={currentStorePrices?.dieselPricePerGallon}
             gasUpdatedAt={currentStorePrices?.gasPriceUpdatedAt}
             dieselUpdatedAt={currentStorePrices?.dieselPriceUpdatedAt}
+            onChange={app.features.employeeGasPrices ? () => router.push('/(employee)/gas-price') : undefined}
           />
 
           {promotions.length > 0 && (

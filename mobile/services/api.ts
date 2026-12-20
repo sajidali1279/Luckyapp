@@ -365,6 +365,7 @@ export const notificationsApi = {
 export const storesApi = {
   getAll:         () => api.get('/stores'),
   getGasPrices:   () => api.get('/stores/gas-prices'),
+  updateGasPrices: (storeId: string, body: object) => api.patch(`/stores/${storeId}/gas-prices`, body),   // an employee's needs their PIN (ChangeGasPriceScreen)
   getTierRates:   () => api.get('/billing/tier-rates'),
   getCategoryRates: () => api.get('/billing/category-rates'),
   accessible:     () => api.get('/stores/accessible'),  // STORE_MANAGER+: own stores or all if allStoresAccess
