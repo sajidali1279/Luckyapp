@@ -14,9 +14,11 @@ import { API_URL } from '../constants';
 
 export type UpdateState =
   | { kind: 'none' }
-  | { kind: 'available' | 'required'; storeVersion: string | null; storeUrl: string; immediateAllowed: boolean };
+  | { kind: 'available' | 'required'; storeVersion: string | null; storeUrl: string; immediateAllowed: boolean; key: string };
 
-const DISMISS_KEY = 'app_update_dismissed';     // { version, at }: "Not now" for this store version
+type StoreAnswer = { available: boolean; storeVersion: string | null; immediateAllowed: boolean; key: string | null };
+
+const DISMISS_KEY = 'app_update_dismissed';     // { version, at }: "Not now" for this store version (key)
 const ASK_AGAIN_MS = 3 * 24 * 3600_000;         // ask again about the same version after 3 days
 const APP_STORE_ID = '6787270736';
 export const STORE_URLS = {
@@ -34,8 +36,8 @@ function inAppUpdates(): typeof import('expo-in-app-updates') | null {
 }
 
 // What the library did on iPhone, in plain JavaScript: Apple's lookup for this app, newer than the installed version or not
-async function appStoreCheck(): Promise<{ available: boolean; storeVersion: string | null; immediateAllowed: boolean }> {
-  const none = { available: false, storeVersion: null, immediateAllowed: false };
+async function appStoreCheck(): Promise<StoreAnswer> {
+  const none = { available: false, storeVersion: null, immediateAllowed: false, key: null };
   const mine = installedVersion();
   if (!mine) return none;
   try {
@@ -46,7 +48,7 @@ async function appStoreCheck(): Promise<{ available: boolean; storeVersion: stri
     if (!res.ok) return none;
     const v = (await res.json())?.results?.[0]?.version;
     if (typeof v !== 'string' || !/^\d+(\.\d+)*$/.test(v)) return none;
-    return { available: compareVersions(v, mine) > 0, storeVersion: v, immediateAllowed: false };
+    return { available: compareVersions(v, mine) > 0, storeVersion: v, immediateAllowed: false, key: v };
   } catch { return none; }
 }
 
@@ -74,15 +76,18 @@ async function oldestAllowed(): Promise<string | null> {
   } catch { return null; }
 }
 
-async function storeCheck(): Promise<{ available: boolean; storeVersion: string | null; immediateAllowed: boolean }> {
+async function storeCheck(): Promise<StoreAnswer> {
   if (Platform.OS === 'ios') return appStoreCheck();
+  const none = { available: false, storeVersion: null, immediateAllowed: false, key: null };
   try {
     const lib = inAppUpdates();
-    if (!lib) return { available: false, storeVersion: null, immediateAllowed: false };
+    if (!lib) return none;
     const r = await lib.checkForUpdate();
-    // On Android storeVersion is the build number (versionCode), not the 1.2.x name: not something to show
-    return { available: !!r.updateAvailable, storeVersion: null, immediateAllowed: !!r.immediateAllowed };
-  } catch { return { available: false, storeVersion: null, immediateAllowed: false }; }
+    // On Android storeVersion is the build number (versionCode), not the 1.2.x name: not something to show, but it tells one
+    // release from the next, so "Not now" for one build no longer hides the one after it for 3 days
+    const build = typeof r.storeVersion === 'string' && /^\d+$/.test(r.storeVersion) && r.storeVersion !== '0' ? `build ${r.storeVersion}` : null;
+    return { available: !!r.updateAvailable, storeVersion: null, immediateAllowed: !!r.immediateAllowed, key: build };
+  } catch { return none; }
 }
 
 export async function checkForUpdate(): Promise<UpdateState> {
@@ -93,23 +98,23 @@ export async function checkForUpdate(): Promise<UpdateState> {
   // Blocked only when the store really has a newer version for this phone (2026-10-11): during a Play staged rollout, or before a
   // release is live, the store has nothing newer for many phones, and a block there would lock them out with nothing to update to.
   // Then they get in; the block starts the moment the store offers them the update.
+  const key = store.key ?? 'any';
   if (minimum && compareVersions(mine, minimum) < 0 && store.available) {
-    return { kind: 'required', storeVersion: store.storeVersion, storeUrl, immediateAllowed: store.immediateAllowed };
+    return { kind: 'required', storeVersion: store.storeVersion, storeUrl, immediateAllowed: store.immediateAllowed, key };
   }
   if (store.available) {
-    const key = store.storeVersion ?? 'any';
     try {
       const raw = await AsyncStorage.getItem(DISMISS_KEY);
       const d = raw ? JSON.parse(raw) : null;
       if (d?.version === key && Date.now() - d.at < ASK_AGAIN_MS) return { kind: 'none' };
     } catch { /* ask */ }
-    return { kind: 'available', storeVersion: store.storeVersion, storeUrl, immediateAllowed: store.immediateAllowed };
+    return { kind: 'available', storeVersion: store.storeVersion, storeUrl, immediateAllowed: store.immediateAllowed, key };
   }
   return { kind: 'none' };
 }
 
-export async function dismissUpdate(storeVersion: string | null) {
-  await AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version: storeVersion ?? 'any', at: Date.now() })).catch(() => {});
+export async function dismissUpdate(key: string) {
+  await AsyncStorage.setItem(DISMISS_KEY, JSON.stringify({ version: key, at: Date.now() })).catch(() => {});
 }
 
 /** Update now: Google Play's own update screen on Android; the store page otherwise (the App Store app on iPhone). */

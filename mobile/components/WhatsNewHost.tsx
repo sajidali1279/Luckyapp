@@ -68,6 +68,9 @@ function WhatsNewSheet({ release, next, onClose, onSeeAll }: { release: Release;
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const progress = useRef(new Animated.Value(0)).current;
+  // It opens right after HQ's seasonal opening, which a tap skips: a second tap must not close it unseen (it shows once per version)
+  const openedAt = useRef(Date.now()).current;
+  const tapOutside = () => { if (Date.now() - openedAt > 1000) onClose(); };
   useGuideCover();
   useEffect(() => {
     haptic.success();
@@ -81,7 +84,7 @@ function WhatsNewSheet({ release, next, onClose, onSeeAll }: { release: Release;
   const when = next ? dateAhead(next.date) : null;
   return (
     <Animated.View style={[s.overlay, { opacity: progress }]} accessibilityViewIsModal>
-      <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('whatsNew.a11yClose')} />
+      <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={tapOutside} accessibilityRole="button" accessibilityLabel={t('whatsNew.a11yClose')} />
       <Animated.View style={[s.sheet, { paddingBottom: insets.bottom + 16, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }] }]}>
         <View style={s.handle} />
         <View style={s.hero}><Text style={s.heroEmoji} maxFontSizeMultiplier={1.2}>✨</Text></View>

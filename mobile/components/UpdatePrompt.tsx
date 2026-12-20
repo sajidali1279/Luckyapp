@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { AppState, Modal, View, StyleSheet, TouchableOpacity } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, AppState, BackHandler, Easing, Keyboard, View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -8,14 +8,17 @@ import { COLORS } from '../constants';
 import { checkForUpdate, dismissUpdate, startUpdate, installedVersion, compareVersions, type UpdateState } from '../utils/appUpdate';
 import { releaseNotesApi } from '../services/api';
 import { notesFor, lineText, type Release } from '../utils/releaseNotes';
+import { useAuthStore } from '../store/authStore';
+import { introSettled } from './seasonal/introState';
+import { useGuideCover } from './cuatro/guideCover';
 import { haptic } from '../utils/haptics';
 
 const CHECK_EVERY_MS = 60 * 60_000;   // coming back to the front asks again at most once an hour
 
+type Shown = Exclude<UpdateState, { kind: 'none' }>;
+
 /** "A new version is ready" (Not now allowed) or "Please update" (nothing else opens), from utils/appUpdate.ts. */
 export default function UpdatePrompt() {
-  const { t, i18n } = useTranslation();
-  const insets = useSafeAreaInsets();
   const [state, setState] = useState<UpdateState>({ kind: 'none' });
   const lastCheck = useRef(0);
   // HQ's notes for the version waiting in the store (2026-12-14): a reason to update. On Android the store does not say which version
@@ -36,7 +39,11 @@ export default function UpdatePrompt() {
     const run = () => {
       if (Date.now() - lastCheck.current < CHECK_EVERY_MS) return;
       lastCheck.current = Date.now();
-      checkForUpdate().then(setState);
+      checkForUpdate().then(async (next) => {
+        // A customer's Home may be about to play HQ's seasonal opening: ask after it instead of hiding it behind this
+        if (next.kind === 'available' && useAuthStore.getState().user?.role === 'CUSTOMER') await introSettled();
+        setState(next);
+      });
     };
     run();
     const sub = AppState.addEventListener('change', (s) => {
@@ -48,48 +55,83 @@ export default function UpdatePrompt() {
     return () => sub.remove();
   }, [state.kind]);
 
-  if (state.kind === 'none') return null;
-  const required = state.kind === 'required';
-  const update = () => { haptic.press(); startUpdate(state); };
-  const later = () => { haptic.tap(); dismissUpdate(state.storeVersion); setState({ kind: 'none' }); };
+  const later = useCallback(() => {
+    haptic.tap();
+    if (state.kind !== 'none') dismissUpdate(state.key);
+    setState({ kind: 'none' });
+  }, [state]);
 
-  return (
-    <Modal visible transparent={!required} animationType={required ? 'fade' : 'slide'} statusBarTranslucent
-      onRequestClose={required ? () => {} : later}>
-      <View style={required ? [s.full, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }] : s.backdrop}>
-        <View style={required ? s.fullBody : [s.sheet, { paddingBottom: insets.bottom + 20 }]}>
-          <View style={[s.iconWrap, required && s.iconWrapRequired]}>
-            <Ionicons name={required ? 'alert-circle' : 'sparkles'} size={30} color={required ? COLORS.primary : COLORS.secondary} />
-          </View>
-          <Text style={s.title} accessibilityRole="header">{required ? t('appUpdate.requiredTitle') : t('appUpdate.availableTitle')}</Text>
-          <Text style={s.body}>{required ? t('appUpdate.requiredBody') : t('appUpdate.availableBody')}</Text>
-          <Text style={s.version}>{state.storeVersion
-            ? t('appUpdate.versions', { mine: installedVersion() ?? '?', latest: state.storeVersion })
-            : t('appUpdate.yourVersion', { mine: installedVersion() ?? '?' })}</Text>
-          {news ? (
-            <View style={s.news}>
-              <Text style={s.newsTitle}>{t('appUpdate.inVersion', { version: news.version })}</Text>
-              {news.lines.slice(0, 4).map((l, k) => <Text key={k} style={s.newsLine}>{l.emoji}  {lineText(l, i18n.language)}</Text>)}
-            </View>
-          ) : null}
-          <TouchableOpacity style={s.primaryBtn} onPress={update} accessibilityRole="button" activeOpacity={0.85}>
-            <Text style={s.primaryText}>{t('appUpdate.update')}</Text>
-          </TouchableOpacity>
-          {!required && (
-            <TouchableOpacity style={s.laterBtn} onPress={later} accessibilityRole="button">
-              <Text style={s.laterText}>{t('appUpdate.notNow')}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+  if (state.kind === 'none') return null;
+  return <UpdateSheet state={state} news={news} onLater={later} />;
+}
+
+// Drawn inside the app's own window, not a native Modal (2026-12-20): since Expo 58 (1.9.0) a native Modal can draw nothing on Android
+// (My QR, 2026-11-22), and no one was asked to update to 1.9.8. Sits under the opening loading screen and over every screen.
+function UpdateSheet({ state, news, onLater }: { state: Shown; news: Release | null; onLater: () => void }) {
+  const { t, i18n } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const required = state.kind === 'required';
+  const progress = useRef(new Animated.Value(0)).current;
+  useGuideCover();
+  useEffect(() => {
+    Keyboard.dismiss();   // in the app's own window, an open keyboard would hide the buttons
+    Animated.timing(progress, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => progress.setValue(1));
+  }, [progress]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (!required) onLater(); return true; });
+    return () => sub.remove();
+  }, [required, onLater]);
+
+  const update = () => { haptic.press(); startUpdate(state); };
+  const body = (
+    <>
+      <View style={[s.iconWrap, required && s.iconWrapRequired]}>
+        <Ionicons name={required ? 'alert-circle' : 'sparkles'} size={30} color={required ? COLORS.primary : COLORS.secondary} />
       </View>
-    </Modal>
+      <Text style={s.title} accessibilityRole="header">{required ? t('appUpdate.requiredTitle') : t('appUpdate.availableTitle')}</Text>
+      <Text style={s.body}>{required ? t('appUpdate.requiredBody') : t('appUpdate.availableBody')}</Text>
+      <Text style={s.version}>{state.storeVersion
+        ? t('appUpdate.versions', { mine: installedVersion() ?? '?', latest: state.storeVersion })
+        : t('appUpdate.yourVersion', { mine: installedVersion() ?? '?' })}</Text>
+      {news ? (
+        <View style={s.news}>
+          <Text style={s.newsTitle}>{t('appUpdate.inVersion', { version: news.version })}</Text>
+          {news.lines.slice(0, 4).map((l, k) => <Text key={k} style={s.newsLine}>{l.emoji}  {lineText(l, i18n.language)}</Text>)}
+        </View>
+      ) : null}
+      <TouchableOpacity style={s.primaryBtn} onPress={update} accessibilityRole="button" activeOpacity={0.85}>
+        <Text style={s.primaryText}>{t('appUpdate.update')}</Text>
+      </TouchableOpacity>
+      {!required && (
+        <TouchableOpacity style={s.laterBtn} onPress={onLater} accessibilityRole="button">
+          <Text style={s.laterText}>{t('appUpdate.notNow')}</Text>
+        </TouchableOpacity>
+      )}
+    </>
+  );
+
+  if (required) {
+    return (
+      <Animated.View style={[s.full, { opacity: progress, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]} accessibilityViewIsModal>
+        <View style={s.fullBody}>{body}</View>
+      </Animated.View>
+    );
+  }
+  // A tap on the dimmed area does nothing, as before: "Not now" is a choice, not a stray tap
+  return (
+    <Animated.View style={[s.backdrop, { opacity: progress }]} accessibilityViewIsModal>
+      <Animated.View style={[s.sheet, { paddingBottom: insets.bottom + 20, transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [80, 0] }) }] }]}>
+        {body}
+      </Animated.View>
+    </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: COLORS.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 24, paddingTop: 24, alignItems: 'center' },
-  full: { flex: 1, backgroundColor: COLORS.white, justifyContent: 'center', paddingHorizontal: 28 },
+  // No elevation (on this Android build it sits the view under others and squeezes a moving child); zIndex under the loading screen (999)
+  backdrop: { ...StyleSheet.absoluteFill, zIndex: 900, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' },
+  sheet: { width: '100%', backgroundColor: COLORS.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 24, paddingTop: 24, alignItems: 'center' },
+  full: { ...StyleSheet.absoluteFill, zIndex: 900, backgroundColor: COLORS.white, justifyContent: 'center', paddingHorizontal: 28 },
   fullBody: { alignItems: 'center' },
   iconWrap: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#EEF2F7', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
   iconWrapRequired: { backgroundColor: '#FDECEE' },
