@@ -1,751 +1,471 @@
 // Auto-generated from docs/user-manual: do not edit directly
-const employeeManual = `# Lucky Stop Platform: Employee (Cashier) User Manual
+const employeeManual = `# Lucky Stop App: Employee Manual
 
-**Role:** Employee / Cashier
-**Access Level:** Assigned store(s) only: transaction processing and store tools
-**Platform:** Mobile App
-**Version:** 1.7 | Last Updated: November 15, 2026
+**For:** Cashiers and kitchen staff at every Lucky Stop store
+**Where:** The Lucky Stop app on your phone
+**Version:** 2.0 | Last Updated: December 20, 2026
 
----
-
-## What's New in Version 1.7 (November 2026)
-
-- **Check in at your store.** Your home screen shows today's shift. Tap **Check in** when you arrive; the app uses your location to find the store. If you are at a different store than your schedule says, it asks where you are working today. Your manager and HQ see where you checked in.
-- **Recent sales.** Menu > **Recent sales** lists your sales and redemptions today. If a customer left before their receipt was added, you can add it here with **Add a receipt**. The top of the screen says how many you can still add today and how long after the sale.
-- **Price Check.** Menu > **Price Check**: scan a barcode (or type it) to see the price at your store, whether the shelf label needs a reprint, and add it to **My Prints**.
-- **Hot food kitchen screen.** On **Hot Food Orders**, tap **Kitchen** for a full-screen view with four columns: **New**, **Cooking**, **Ready** and **Later**. **Cook now** at the top adds up what to make. While an order waits to be accepted, the phone rings and vibrates every 30 seconds; the bell button mutes it.
-  - Tap **Accept** and choose when it will be ready (5 to 45 minutes). The customer is told this time.
-  - **+5 min** gives an order more time.
-  - Each order has a short number for the day, like **#27**. Call it out when the order is ready.
-  - When a customer taps **I'm here**, the order shows **At pump 4** or **Inside the store**.
-  - An order nobody accepts is cancelled after the store's time limit, and any points the customer used come back to them.
-- **Stock Request.** Choose **Low Stock** or **Customer Ask**. If you work at more than one store, pick the store under **Request for**.
-- **Daily Tasks and Daily Report.** **Daily Tasks** is your shift checklist; it starts fresh each day. **Daily Report** is where you enter the gas and diesel prices, the gallons for regular, mid-grade and premium, the cigarette count, notes and an optional photo.
-- **Gas price updates.** When HQ changes the gas prices you get a notification marked **Update pumps**. Update the pump display.
-- **Notifications.** The menu item that was called "Alerts" is now **Notifications**. **Store Alerts** (low stock, work orders) is unchanged.
-- **Wrong PIN.** There is no waiting time any more. After 5 wrong PINs, PIN sign-in pauses for that number: tap **Forgot PIN?**, get a text code and choose a new PIN.
+> In a hurry? The one-page **Employee quick guide** has the steps you use every shift. This manual explains everything.
 
 ---
 
-## Table of Contents
+## What is new
 
-1. [Your Role and Responsibilities](#1-your-role-and-responsibilities)
-2. [Getting Started: First Login](#2-getting-started--first-login)
-3. [Employee Dashboard: Home Screen](#3-employee-dashboard--home-screen)
-4. [Processing a Loyalty Transaction (Main Workflow)](#4-processing-a-loyalty-transaction-main-workflow)
-5. [Granting Points: Step by Step](#5-granting-points--step-by-step)
-6. [Uploading the Receipt: MANDATORY](#6-uploading-the-receipt--mandatory)
-7. [Redeeming Customer Credits In-Store](#7-redeeming-customer-credits-in-store)
-8. [Catalog Redemptions: Confirming Customer Rewards](#8-catalog-redemptions--confirming-customer-rewards)
-9. [Welcome Bonus: New Customers](#9-welcome-bonus--new-customers)
-10. [Tier Benefits: Claiming for Customers](#10-tier-benefits--claiming-for-customers)
-11. [Submitting Item Requests to the Manager](#11-submitting-item-requests-to-the-manager)
-12. [Submitting Store Operational Requests](#12-submitting-store-operational-requests)
-13. [Work Schedule](#13-work-schedule)
-14. [Store Chat](#14-store-chat)
-15. [Notifications](#15-notifications)
-16. [Your Leaderboard Ranking](#16-your-leaderboard-ranking)
-17. [Profile and Account Settings](#17-profile-and-account-settings)
-18. [Hot Food: Orders and Menu Management](#18-hot-food--orders-and-menu-management)
-19. [Shelf/Price Labels](#19-shelfprice-labels)
-20. [Critical Rules: Read These Carefully](#20-critical-rules--read-these-carefully)
-21. [Common Situations: Quick Reference](#21-common-situations--quick-reference)
-22. [Troubleshooting](#22-troubleshooting)
+- **Change the gas price from your phone** (app version 1.9.8 and newer). See section 8.
+- **Customers can scan their own receipt** when you did not scan their QR code. See section 3.6.
+- **More than one kind of item in one sale.** Enter gas, groceries and hot food as separate lines of the same sale. See section 3.3.
+- **This manual was rewritten** to match the app as it is today.
 
 ---
 
-## 1. Your Role and Responsibilities
+## What is in this manual
 
-As a **Lucky Stop Employee/Cashier**, you are the primary interface between the Lucky Stop Loyalty Program and our customers. Your responsibilities on the platform include:
-
-- **Processing loyalty transactions**: scanning customer QR codes, entering purchase details, and uploading receipt photos for every qualifying purchase.
-- **Processing in-store credit redemptions**: applying customer credits against purchases.
-- **Confirming catalog redemptions**: verifying and completing customer reward claims.
-- **Processing welcome bonuses** for new customers.
-- **Claiming tier benefits** for eligible customers.
-- **Submitting inventory requests** to your manager when items are low or customers request something.
-- **Submitting operational requests** for store supply or maintenance issues.
-- **Checking and managing your schedule** through the app.
-- **Communicating with your team** via store chat.
-
-**You are responsible for the quality and accuracy of every transaction you process.** Receipt photos must be clear and legible. Amounts entered must match the receipt exactly.
-
----
-
-## 2. Getting Started: First Login
-
-### 2.1 Your Account
-
-Your manager or Lucky Stop HQ has created your account. They will give you:
-- Your **registered phone number**.
-- Your **initial 4-digit PIN**.
-
-### 2.2 First Login Steps
-
-1. **Download** the Lucky Stop app:
-   - iPhone: App Store → search "Lucky Stop"
-   - Android: Google Play → search "Lucky Stop"
-2. Open the app → tap **Log In**.
-3. Enter your **phone number**.
-4. Enter your **initial PIN**.
-5. **IMPORTANT: Change your PIN immediately:**
-   - Tap **Profile** (bottom right).
-   - Tap **Change PIN**.
-   - Enter the initial PIN as "Current PIN."
-   - Set a new 4-digit PIN you will remember.
-   - Do not share your PIN with anyone.
-
-### 2.3 Setting Up Your Profile
-
-After changing your PIN:
-- Add your **name** if not already set: Profile → Update Name.
-- Add a **recovery email**: Profile → Recovery Email (helps if you're ever locked out).
-- Enable **biometric login** (optional but recommended): Profile → Biometric Login → toggle on.
+1. Getting started
+2. Your home screen and the menu
+3. Giving points for a sale
+4. Using points: credits, rewards and free items
+5. Recent sales, and a receipt the customer left
+6. When a sale is held
+7. Hot food orders and the kitchen screen
+8. Changing the gas price
+9. Your shift: check in, schedule, tasks and the daily report
+10. Asking for stock, and reporting a problem
+11. Price Check and shelf labels
+12. Chat, notifications and staff rankings
+13. Your profile and your PIN
+14. The rules
+15. If something goes wrong
 
 ---
 
-## 3. Employee Dashboard: Home Screen
+## 1. Getting started
 
-When you log in, you see the Employee Dashboard:
+### 1.1 Your account
 
-**Your Shift Info:**
-- Store name and current date.
-- Today's schedule (if assigned).
+HQ creates your account and gives you a 4-digit PIN. Your phone number is your account.
 
-**Quick Action Buttons:**
-- **Scan QR**: Immediately open the QR scanner to process a customer transaction.
-- **My Requests**: View your submitted item and store requests.
-- **Schedule**: View your schedule.
-- **Chat**: Open store team chat.
+1. Install **Lucky Stop Rewards** from the App Store or Google Play.
+2. Sign in with your phone number and PIN.
+3. Change the PIN right away: menu > **Profile** > **Change PIN**.
+4. Say yes when the app asks for **camera**, **location** and **notifications**.
 
-**Stats (for your information):**
-- Transactions you have processed today.
-- Your current performance rating average.
+Why the app asks:
 
-**Notification Bell:** Tap the bell at the top to see notifications from your manager or Lucky Stop.
+- **Camera:** to scan QR codes and barcodes and to photograph receipts.
+- **Location:** to check you in at your store and to pick the right store when you work at several.
+- **Notifications:** so a hot food order or a message from your manager reaches you.
 
----
+### 1.2 Your PIN is yours only
 
-## 4. Processing a Loyalty Transaction (Main Workflow)
-
-This is the most important thing you do on the platform. Every time a customer makes a purchase and wants to earn points, follow this process.
-
-### The Core Flow (Summary)
-
-1. Customer opens their Lucky Stop app and shows you their QR code.
-2. You scan their QR code in the app.
-3. You see the customer's name, tier, and points balance: verify it's the right customer.
-4. You enter the purchase amount and category.
-5. You take a photo of the receipt and upload it.
-6. Points are credited to the customer.
-
-**This entire process takes about 30 to 60 seconds once you are practiced.**
+Never share it and never sign in for someone else. Every sale, reward and price change is recorded with your name.
 
 ---
 
-## 5. Granting Points: Step by Step
+## 2. Your home screen and the menu
 
-### Step 1: Open the Scanner
+### 2.1 Home, from top to bottom
 
-On the home screen, tap **Scan QR** (or the camera icon at the top).
-The camera opens, ready to scan.
+- **Notices** from HQ or your manager. Red ones are urgent. Read them first.
+- **Gas prices** at your store, with the **Change price** button.
+- **Grant Points** and **Redeem Credits.** Both open the scanner.
+- **Hot Food Orders**, with how many are waiting.
+- **Active Promotions** and **Today's Deals**, so you can tell customers about them.
+- **Daily Report:** whether today's report is in, and who sent it.
+- **Your shift checklist.**
 
-### Step 2: Scan the Customer's QR Code
+### 2.2 The menu
 
-Ask the customer to open their Lucky Stop app and navigate to their QR code (it's on their home screen, easy to find).
+The bar at the bottom has **Home**, **Scan** and **Menu**. Everything else is in the menu:
 
-Hold your phone's camera over the customer's QR code until it scans. This usually takes 1 to 2 seconds.
+- **Main:** Home, Scan & Grant, Recent sales, Price Check, Change gas price
+- **Work:** My Schedule, Store Chat, Store Alerts, Labels, Stock Request, Hot Food Orders, Daily Report, Daily Tasks
+- **Account:** Notifications, Staff Rankings, Help & Guide, Profile
 
-**If the QR code won't scan:**
-- Ensure there is enough light.
-- Ask the customer to increase their screen brightness.
-- Try holding the phone 6 to 12 inches from the screen.
+### 2.3 If you work at more than one store
 
-### Step 3: Verify the Customer
-
-After scanning, you will see the customer's account information:
-- **Name**
-- **Current tier** (Bronze, Silver, Gold, Diamond, or Platinum)
-- **Current points balance**
-- **Profile photo** (if they have uploaded one)
-
-Confirm with the customer that this is their account. **If the information does not match the customer in front of you, do not proceed.** Tap Cancel and ask the customer to open their account.
-
-### Step 4: Enter the Purchase Details
-
-On the Grant Points screen:
-- **Purchase Amount:** Enter the exact dollar amount from the receipt (e.g., $34.57). Include cents.
-- **Category:** Select the primary category of the purchase:
-  - Groceries
-  - Frozen Foods
-  - Fresh Foods
-  - GAS
-  - Diesel
-  - Hot Foods
-  - Other
-- **Notes:** (Optional) Add any relevant note.
-- **Gas Purchase?** If the purchase is for gas, toggle the Gas Purchase switch. Additional fields appear:
-  - **Gallons:** Enter the number of gallons.
-  - **Price per gallon:** Enter the price shown on the pump receipt.
-
-Tap **Next** (or **Continue**) to proceed to receipt upload.
-
-### Step 5: Upload the Receipt
-
-**See Section 6 for full receipt upload instructions.**
-
-### Step 6: Confirm
-
-After uploading the receipt, tap **Grant Points**.
-
-The customer sees their new points balance update immediately in their app. They may also receive a push notification confirming the transaction.
+The app uses your location to pick the store you are standing in. Look at the store name before you save a price, print labels or send a request. Where the app shows store buttons, tap the right one.
 
 ---
 
-## 6. Uploading the Receipt: MANDATORY
+## 3. Giving points for a sale
 
-**This step is not optional. Every single transaction requires a receipt photo.**
+This is the most important thing you do in the app. It takes about 30 seconds.
 
-The receipt photo is Lucky Stop's fraud protection. It proves the purchase happened and protects both the customer and Lucky Stop from fraudulent transactions.
+### 3.1 Ask every customer
 
-### Why Receipts Are Required
+Say: **"Do you have the Lucky Stop app?"** If not: "It is free, and you get a free item today." New customers can choose one free item a day for their first 7 days.
 
-- Without a receipt photo, the transaction cannot be verified.
-- Your manager reviews transactions and their receipts.
-- Transactions without receipts, or with unreadable receipts, may be flagged or rejected.
-- Processing transactions without valid receipts is a violation of company policy.
+### 3.2 Scan the customer
 
-### How to Take a Good Receipt Photo
+1. Tap **Scan** at the bottom of the screen.
+2. The customer opens their app and taps **My QR**.
+3. Point your camera at the code. It scans by itself.
+4. Check the name on your screen.
 
-1. On the receipt upload screen, tap **Take Photo**.
-2. Lay the receipt flat on the counter.
-3. Ensure the entire receipt is visible in the camera frame.
-4. Ensure there is good lighting: avoid dark shadows across the receipt.
-5. Hold the phone steady and wait for the camera to focus.
-6. Tap the shutter button.
-7. Review the photo: it should clearly show:
-   - The store name/logo.
-   - Date and time.
-   - All line items and amounts.
-   - The total amount.
-8. If the photo is unclear, blurry, or cropped, tap **Retake**.
-9. When satisfied, tap **Use Photo** (or **Upload**).
+Most of the time the app goes straight to the amount. If the customer has a reward waiting, a welcome gift or a free refill, you see those choices first.
 
-### If a Customer Has No Receipt
+### 3.3 Enter the sale
 
-If the customer has lost or does not have their receipt:
-- Do not process the transaction without a receipt.
-- The transaction cannot be completed without receipt documentation.
-- Apologize to the customer and explain that a receipt is required for every loyalty transaction.
-- If the customer purchased from your store on the same day and the POS register can reprint the receipt, do so.
+1. Tap the category: **Gas, Diesel, Hot Foods, Groceries, Frozen, Fresh** or **Other**.
+2. Type the amount from the receipt. Type numbers only, no dot: **1 2 5 0** is $12.50.
+3. Did they buy more than one kind of thing? Tap **+ Add Another** and enter the next line. Example: gas $30.00, then groceries $8.50.
+4. Tap **Continue to Receipt**, or **Grant All** when there are several lines.
 
-### Receipt Quality Standards
+Which category?
 
-| Required | Not Acceptable |
-|---|---|
-| Clear, readable text | Blurry or out-of-focus photo |
-| Full receipt visible | Receipt cut off at edges |
-| Date and total visible | Poor lighting, shadows across text |
-| Store name visible | Blank image, wrong document |
+- **Cigarettes, tobacco and beer** go under **Other**. They earn points.
+- **Lottery, money orders and gift cards never earn points.** Leave them out of the amount.
 
----
+For **gas and diesel** the price per gallon is already filled in and the app works out the gallons. Check that the price matches the receipt. It must be between $1.50 and $20.
 
-## 7. Redeeming Customer Credits In-Store
+### 3.4 Take the receipt photo
 
-When a customer wants to use their accumulated points as in-store credit against a purchase:
+The photo is required every time. Without it the customer gets nothing, and the sale is cancelled after 30 minutes.
 
-### Step 1: Scan the Customer's QR Code
+1. Tap **Take Receipt Photo**.
+2. Lay the receipt flat, in good light, with the whole receipt in the picture. The store, the date and the total must be readable.
+3. Not sharp? Tap the picture to take it again.
+4. Tap **Grant Points**.
 
-From the home screen, tap **Scan QR** → scan the customer's QR code.
+If the upload fails, the photo is still there. Tap the button again. You do not have to start over.
 
-### Step 2: Select Redeem Credits
+### 3.5 Finished
 
-On the customer account screen, tap **Redeem Credits** (instead of Grant Points).
+You see **Points Granted!** and the customer gets a message. From here you can tap:
 
-### Step 3: Enter Redemption Amount
+- **Scan Next Customer**
+- **Free item or reward for them (no new scan)**, for the same customer
+- **Customer left another receipt? Add it from Recent sales**
 
-Enter the amount of credits the customer wants to redeem (must not exceed their balance or the purchase total).
+Points show right away, unless the screen says **Held for review** (section 6).
 
-The app will show you:
-- Customer's current balance.
-- Maximum redeemable amount.
+### 3.6 The customer forgot to show the QR code
 
-### Step 4: Confirm the Redemption
+You cannot add a sale without their QR code. Tell them this:
 
-Tap **Confirm Redemption**.
+> "Keep your receipt. In the app, tap **Scan a receipt** on the home screen and take a photo of it. You have 2 days."
 
-The credits are deducted from the customer's balance and applied as a discount. Apply the corresponding discount to the customer's actual purchase in the register.
+- For gas, it works best with the receipt that prints **after** they pump.
+- It does not work for a purchase that already earned points.
 
-**Important:** Once confirmed in the app, the redemption cannot be reversed. Ensure the amount is correct before confirming.
+### 3.7 Never do these
+
+- Never scan your own code. The app refuses it.
+- Never type a different amount than the receipt shows.
+- Never use a photo of an old receipt. The app finds repeats.
 
 ---
 
-## 8. Catalog Redemptions: Confirming Customer Rewards
+## 4. Using points: credits, rewards and free items
 
-Customers can redeem points for specific catalog items (rewards) through the app. When they do, they receive a unique **redemption code** displayed on their phone. They bring this code to your register for you to confirm.
+**100 points = $1.**
 
-### Step 1: Ask for the Redemption Code
+### 4.1 Redeem Credits: money off the bill
 
-The customer will show you the redemption code screen in their app. It displays a short code and the item they are redeeming.
+1. Scan the customer's QR code. If you land on the amount screen, tap **Other options** first.
+2. Tap **Redeem Credits**. You see their balance.
+3. Ask how much they want to use. Never take more than the bill.
+4. Type the amount in dollars and tap **Confirm Redemption**.
+5. Take the same amount off in the register.
 
-### Step 2: Look Up the Customer's Pending Redemptions
+This cannot be undone. Read the amount back to the customer before you confirm.
 
-From the home screen, tap **Scan QR** → scan the customer's QR code.
+### 4.2 A reward they picked in the app
 
-On the customer account screen, tap **Pending Catalog Redemptions**.
+The customer picks a reward and gets a code. The code is good for **30 minutes**.
 
-You will see a list of the customer's pending (initiated but not yet confirmed) catalog redemptions.
+1. Scan the customer's QR code. The reward shows under **Pending Redemptions** with its code and the time left.
+2. Check that the code on their phone is the same.
+3. Make sure you have the item, then tap **Confirm**.
+4. Hand over the item. Do not charge for it.
 
-### Step 3: Match and Confirm
+If the 30 minutes are over, their points come back by themselves and they can pick it again.
 
-Find the redemption that matches what the customer is presenting. Verify:
-- The item name matches what the customer says.
-- The redemption code has not expired.
+### 4.3 Pick a reward for the customer
 
-Tap **Confirm Redemption** next to the matching item.
+The customer can also choose at the counter. Scan, tap **Catalog Reward**, choose the item and tap **Redeem**.
 
-Optionally, you may select which store is processing this redemption (defaults to your store).
+### 4.4 Welcome gift: one free item a day
 
-### Step 4: Provide the Reward
+New customers get one free item a day for their first 7 days: a **fountain drink**, a **coffee**, a **12oz soda** or a **hot food snack**. No purchase is needed.
 
-Once confirmed in the app, provide the customer with the reward item (product, discount, etc.) as specified by the catalog item.
+1. Scan their QR code. The **Welcome gift** card is at the top.
+2. If they chose an item in their app, hand it over and tap **Give**.
+3. If they did not choose, tap the item you hand over, then **Give it**.
 
-**Important:** Once confirmed, the redemption cannot be reversed. Verify the item and ensure you have it available before confirming.
+Do not use Grant Points for the gift, because that records a sale. No card on the screen means they already had today's gift, or their 7 days are over. If the card has a lock, it says what they must spend first.
 
-### If the Redemption Code Is Expired
+### 4.5 Free fountain refills
 
-The customer will need to go back to their app, cancel the expired redemption (their points are automatically returned), and initiate a new one.
+- **Silver:** 7 free refills in each half year
+- **Gold, Diamond and Platinum:** 1 free refill a day
 
----
-
-## 9. Welcome Bonus: New Customers
-
-For their first days after signing up (HQ sets how many, 7 to start), a new customer gets **one free item a day** from the items HQ offers (for example a fountain drink, a coffee, a 12oz soda or a hot food snack). No purchase is needed.
-
-### Step 1: Scan the Customer's QR Code
-
-From the home screen, tap **Scan QR** and scan the customer's QR code.
-
-### Step 2: Give the Welcome Gift
-
-If they have a gift waiting today, a highlighted **Welcome gift: Day N of M** card is the first thing on the screen:
-- **They already chose an item in their app:** the card shows what they chose and their code. Hand it over and tap **Give**.
-- **They did not choose yet:** tap the item you are handing over, then **Give it** to confirm.
-
-Do not use **Grant Points** for the welcome gift: that records a sale. The gift is recorded with your name and store, and can only be given once a day. If the card is not there, they already had today's gift or their welcome days are over.
+They bring their own cup. Scan, then tap **Free Fountain Refill** or **Free Daily Refill**. If the button is not there, they have none left.
 
 ---
 
-## 10. Tier Benefits: Claiming for Customers
+## 5. Recent sales, and a receipt the customer left
 
-Customers who reach certain tier levels (e.g., Gold, Diamond, Platinum) may be entitled to a special in-store benefit claimable once per tier period.
+Menu > **Recent sales** shows your own sales and redemptions today. Each one says **Credited**, **Held for review**, **No photo yet**, **Rejected** or **Voided**.
 
-### Step 1: Scan the Customer's QR Code
+Did a customer leave a second receipt on the counter?
 
-Scan the customer's QR code as usual.
+1. Find their sale and tap **Add a receipt**.
+2. Choose the category and type the amount.
+3. Take a new photo of that receipt and tap **Add to their sale**.
 
-### Step 2: Check for Available Tier Benefit
+The limits:
 
-On the customer account screen, if a tier benefit is available, you will see a **Tier Benefit Available** indicator. Tap **Claim Tier Benefit**.
+- Within **60 minutes** of the sale
+- **3 receipts a day** for each cashier
+- A larger receipt is checked by a manager first
 
-### Step 3: Confirm
-
-Review the benefit type and tap **Confirm Claim**.
-
-The benefit is marked as claimed for this tier period. The customer cannot claim it again until the next tier period.
-
----
-
-## 11. Submitting Item Requests to the Manager
-
-When you notice that a product is running low or a customer asks for something the store doesn't carry, you can submit an item request to your manager.
-
-### Step 1: Navigate to Stock Request
-
-Tap **Stock Request** in the bottom navigation → tap **+ New Request**.
-
-> **Note:** This is a separate bottom-nav tab from **Requests** (Section 12): Stock Request is for procurement (items to add to the order list); Requests is for store alerts (supplies, maintenance, low-stock flags).
-
-### Step 2: Fill in the Request Details
-
-- **Request Type:**
-  - **Low Stock:** Item exists in the store but is running low.
-  - **Customer Request:** A customer specifically asked for this product.
-- **Note:** (Optional) Any general context for the request.
-
-### Step 3: Add Item Lines
-
-Each request can include multiple items. For each item:
-1. Tap **+ Add Item**.
-2. Type the item name: the app suggests matching items from your store's history.
-3. Set:
-   - **Quantity:** How much is needed.
-   - **Category:** Product category.
-   - **Notes:** Any specific notes (e.g., "Customer said they buy this weekly").
-4. Tap **Add**.
-
-Repeat for each item.
-
-### Step 4: Submit
-
-Tap **Submit Request**.
-
-Your manager receives a notification. You can track the status of your request on the **Stock Request** screen:
-- **Pending:** Awaiting manager review.
-- **Reviewed:** Manager has processed it. Each line shows whether it was Accepted or Rejected, and if rejected, the reason.
-
-### Step 5: Checking the Outcome
-
-When your manager reviews the request, you receive a notification. Open the request to see:
-- Which items were accepted (added to the order list).
-- Which items were rejected, and the reason.
+Only add a receipt that this customer left on this visit. They get a message that you added it.
 
 ---
 
-## 12. Submitting Store Operational Requests
+## 6. When a sale is held
 
-If there is a store supply issue, maintenance problem, or any operational concern, including a customer asking for something you don't carry: submit an Alert to your manager.
+Some sales wait for a manager. The screen says **Held for review** and the points come after approval. You did nothing wrong. Tell the customer: **"A manager checks this one, then your points show up."**
 
-### Step 1: Navigate to Requests
+It happens with large sales, with many sales for the same customer, when the customer already scanned a receipt at your store, and sometimes for other reasons. Very large sales go to HQ.
 
-Tap **Requests** in the bottom navigation → select an alert type.
-
-### Step 2: Fill in the Alert
-
-- **Type:**
-  - **Low Stock Alert**: A section or product is running very low.
-  - **Store Supplies**: Need store supplies (cleaning, packaging, etc.).
-  - **Customer Asking**: A customer wants something you don't carry.
-  - **Work Order**: Equipment broken or needs maintenance.
-- **Priority:**
-  - **Low**: Non-urgent, address when possible.
-  - **Medium**: Needs attention soon.
-  - **High**: Urgent, needs immediate attention.
-- **Notes:** Describe the issue clearly. The more specific, the better (e.g., "Refrigerator unit 3 in the back is making a loud noise and not cooling below 45°F").
-
-### Step 3: Submit
-
-Tap **Submit**.
-
-Your manager is notified. When your manager acknowledges the alert, you will see their note explaining what action they took.
+A sale over **$500** cannot be entered: call your manager.
 
 ---
 
-## 13. Work Schedule
+## 7. Hot food orders and the kitchen screen
 
-### 13.1 Viewing Your Schedule
+This section is for stores with hot food in the app.
 
-Tap **Schedule** in the bottom navigation.
+### 7.1 An order comes in
 
-You will see:
-- **Today's Shift:** Your assigned shift type (Opening, Middle, or Closing) and hours.
-- **This Week's Schedule:** Your shifts for the entire week.
-- **Upcoming Shifts:** Next 2 weeks of your schedule.
+Your phone gets a message when you are on shift. Open **Hot Food Orders**.
 
-### 13.2 Submitting a Shift Request
+1. **Pending:** tap **Accept Order** and choose how long it takes, 5 to 45 minutes. The customer is told this time, so be honest.
+2. **Preparing:** cook it. Need longer? Tap **+5 min** and the customer is told.
+3. Tap **Mark Ready** when it is done. The customer gets a message.
+4. When they pick it up, take the money and tap **Complete**.
 
-If you need time off or want to pick up an extra shift:
+Each order has a short number for the day, like **#27**. Call it out when the order is ready.
 
-1. Navigate to **Schedule** → tap **+ Request**.
-2. Select:
-   - **Request Type:**
-     - **Time Off**: You cannot work on a specific date.
-     - **Fill In**: You are available to work on a date you're not currently scheduled.
-   - **Date:** The specific date.
-   - **Shift Type:** Opening, Middle, or Closing.
-   - **Notes:** Reason for the request (optional but helpful).
-3. Tap **Submit Request**.
+**Accept fast.** After 5 minutes the managers are told. After 20 minutes the order cancels by itself and the customer goes away hungry.
 
-Your manager receives the request and will approve or deny it. You receive a notification with their decision.
+### 7.2 Money and points
 
-### 13.3 Viewing Available Shifts
+- The order says **Collect ... at pickup**. Ring it in the register, then scan the customer's QR code so they earn points (category **Hot Foods**).
+- If it says **Paid with points: do not charge**, hand it over for free and do not give points for it.
 
-If your store has unassigned shifts (vacancies), they may appear in a **Vacancies** section. If you want to pick up a vacancy, submit a Fill In request for that date and shift.
+### 7.3 Read these on the order
 
----
+- **Note:** what the customer asked for, like no onions.
+- **Pickup** with a time: ordered ahead. The order also says when to start cooking.
+- **At pump 4** or **Inside the store:** the customer tapped "I'm here".
 
-## 14. Store Chat
+### 7.4 You cannot make it
 
-The store chat is a group messaging channel for all staff at your store.
+Tap the red **X** on the order and choose **Out of stock** or **Decline**. The customer is told why. Points they paid with come back to them.
 
-### 14.1 Accessing Chat
+### 7.5 You ran out of something
 
-Tap **Chat** in the bottom navigation.
+Tap **Ran out** next to the item on a waiting order, or **Ran out today** on the **Menu** tab. The item is off until tomorrow. Waiting orders with that item are declined and those customers are told. If you get more, tap **Back in stock**.
 
-### 14.2 Using Chat
+### 7.6 Kitchen screen
 
-- Type your message and tap **Send**.
-- Messages include your name, role, and the time sent.
-- All staff at your store see all messages.
-- There are no private messages: everything is visible to your manager.
+Tap **Kitchen** for a full-screen view you can leave on the counter. It shows **New, Cooking, Ready** and **Later**, and **Cook now** adds up what to make. The phone rings every 30 seconds while an order waits. The bell button turns the sound off.
 
-### 14.3 What Chat Is For
+### 7.7 The menu
 
-- **Quick operational updates:** "Running low on cups up front" / "Pump 4 is offline."
-- **Schedule coordination:** "Can someone cover my 3PM break?" / "I'll be 10 minutes late."
-- **Team communication:** General store updates from your manager.
-
-Keep messages professional and relevant to store operations.
+Items marked **Catalog** come from HQ. You can switch them to sold out, but only HQ changes their price or picture. Items your own store added have a pencil: you can change those.
 
 ---
 
-## 15. Notifications
+## 8. Changing the gas price
 
-Tap the **bell icon** at the top of the home screen to see your notifications.
+You need app version **1.9.8** or newer.
 
-**Types of notifications you will receive:**
+**Only change a price when your manager or HQ told you the new price.**
 
-| Notification | What It Means |
-|---|---|
-| **Stock request reviewed** | Your manager reviewed your inventory request |
-| **Alert acknowledged** | Your manager acknowledged your store alert |
-| **Shift request decision** | Your time-off or fill-in request was approved or denied |
-| **New schedule assigned** | Manager added you to a new shift |
-| **Platform announcements** | Lucky Stop news or promotions |
+1. On Home, tap **Change price** on the gas price card, or use menu > **Change gas price**.
+2. Check the store name. If you work at several stores, tap the right one.
+3. Type the new price for **Gas**, **Diesel** or both. Numbers only: **2 5 9** is $2.59. Leave a box empty to keep that price.
+4. Tap **Next**. You see the old price and the new price. Read them again.
+5. Enter your **4-digit PIN** and tap **Save the new price**.
+6. **Now change the pump display and the sign.** The app does not do that for you.
 
-Tap a notification to go directly to the relevant screen. Tap **Mark All Read** to clear the badge.
+Good to know:
 
----
+- **The app cannot find you at the store?** You can still do it. You type the new price a second time.
+- **The most you can change at once is 50 cents.** For more, ask a manager.
+- Your managers get a message for every change, with your name.
+- Customers are told at most twice a day, however often the price changes.
+- **Wrong PIN 5 times** pauses your PIN. Use **Forgot PIN?** on the sign-in screen.
 
-## 16. Your Leaderboard Ranking
-
-Navigate to **Leaderboard** in the bottom navigation to see how you rank among employees at your store.
-
-**Your ranking is based on:**
-- Average customer rating (1 to 5 stars).
-- Number of rated transactions.
-
-Customers rate their experience after a transaction (this is optional for them and anonymous). Your ratings reflect how customers perceived their interaction with you.
-
-**How to maintain a high rating:**
-- Be friendly and helpful.
-- Process transactions efficiently.
-- Take clear, high-quality receipt photos (poor receipt quality can lead to transaction rejections, which customers may notice).
-- Ensure customers know to open their app and have their QR code ready.
+When someone else changes the price you get a message marked **Update pumps**. Change the pump display and the sign right away.
 
 ---
 
-## 17. Profile and Account Settings
+## 9. Your shift: check in, schedule, tasks and the daily report
 
-### 17.1 Accessing Profile
+### 9.1 Check in
 
-Tap **Profile** in the bottom navigation.
+Open the app at the store when your shift starts. You are checked in by yourself. **My Schedule** shows it at the top. If not, tap **Check in** there.
 
-### 17.2 Updating Your Name
+If you are at a different store than your schedule says, the app asks **"Where are you working today?"** Answer it. Your answer is for today only. Your manager and HQ see where you checked in.
 
-Profile → **Update Name** → enter your full name → **Save Name**.
+### 9.2 My Schedule
 
-### 17.3 Changing Your PIN
+- Switch between **This Week** and **Next Week** and tap a day to see your shift.
+- **You need a day off:** tap that day, then **Request Off**. Write why if you want.
+- **You want more hours:** tap a day you are off, then **+ Request Extra Shift**, and choose the shift.
 
-Profile → **Change PIN** → enter current PIN → new PIN → confirm new PIN → **Change PIN**.
+Your manager answers and you get a message. Until it says **Time Off Approved**, you are still on the schedule.
 
-Change your PIN if:
-- You think someone else knows it.
-- You were given a temporary PIN by your manager.
+If the schedule does not load, do not guess that you are off. Try again or ask.
 
-### 17.4 Recovery Email
+### 9.3 Daily Tasks
 
-Profile → **Recovery Email** → enter your email → **Save Email**.
+Your checklist for opening, middle and closing. Tap a task when it is done. It starts fresh every day.
 
-**Strongly recommended.** If you're ever locked out and can't receive an OTP on your phone, your recovery email is the backup.
+### 9.4 Daily Report
 
-### 17.5 Profile Photo
+One report for each store every day. Menu > **Daily Report**:
 
-Tap your avatar at the top of the profile screen → select a photo from your library. Your photo uploads automatically.
+- today's gas and diesel price
+- gallons of regular, mid-grade and premium
+- the cigarette count, in packs
+- notes and a photo, if you need them
 
-### 17.6 Biometric Login
+Tap **Submit Report**. If nobody has sent it by **7:30 in the morning**, the opening staff get a reminder.
 
-Profile → **Biometric Login** → toggle on → confirm with your fingerprint or face. Next time you open the app, you can log in with biometrics instead of your PIN.
-
-### 17.7 Language
-
-Profile → **Preferences** → **Language** → select English or Español → **Save**.
-The app switches to your chosen language immediately and remembers it across sessions.
-
-### 17.8 Sign Out
-
-Profile → **Sign Out** (at the bottom of the screen).
+Writing the gas price in the report does **not** change the price in the app. For that, see section 8.
 
 ---
 
-## 18. Hot Food: Orders and Menu Management
+## 10. Asking for stock, and reporting a problem
 
-If your store has an active hot food menu, you have two responsibilities: fulfilling customer orders and keeping the menu up to date.
+### 10.1 Stock Request: something to order
 
-Tap **Hot Food Orders** in the menu (or the Hot Food tab on your home screen). The screen has five tabs at the top: **Pending**, **Preparing**, **Ready**, **All**, and **Menu**.
+1. Menu > **Stock Request** > **+ New Request**.
+2. Choose **Low Stock** (it is running out) or **Customer Ask** (a customer wanted it).
+3. If you work at several stores, choose the store under **Request for**.
+4. Search for the item, or scan its barcode. Add as many items as you need. Tap **Details** for an amount or a note.
+5. Tap **Submit Request**.
 
-### 18.1 Fulfilling Orders (Pending / Preparing / Ready tabs)
+Under **My Requests** you see what was accepted, ordered and received. If something was turned down, you see why.
 
-Orders appear with the customer's name, items ordered, total, and how long ago the order was placed.
+### 10.2 Store Alerts: something is wrong
 
-**Order flow:**
-1. A new order arrives in **Pending**: tap **Accept Order** once you start preparing it.
-2. When the food is ready, tap **Mark Ready**: the customer gets a push notification to come pick it up.
-3. When the customer arrives and picks up at the counter, tap **Complete**.
-4. Payment and loyalty points are handled at the register as a normal transaction, not through the app.
+Menu > **Store Alerts** > **+ New Alert**. Choose the type:
 
-If an order needs to be cancelled after it is marked Ready, tap the red X button next to Complete and confirm. Use this sparingly: contact your manager for any recurring issues.
+- **Work Order:** something is broken
+- **Store Supplies:** bags, cleaner, register paper
+- **Low Stock**
+- **Customer Request**
 
-Keep an eye on the notification badge on the Hot Food tab so orders don't sit unnoticed.
+Then choose **Low**, **Medium** or **High** and say exactly what is wrong. Example: "Cooler 2 is at 50 degrees and getting warmer." High alerts also go to HQ by email.
 
-### 18.2 Managing the Menu (Menu tab)
-
-Tap the **Menu** tab to see every item currently on your store's hot food menu. From here you can:
-
-**Toggle availability:** Each item has an **Available / Sold Out** button. Tap it to flip an item's status in real time: customers immediately stop seeing sold-out items in the order screen. Use this whenever an item runs out mid-shift.
-
-**Add a new item:**
-1. Tap **+ Add Item** in the top-right corner.
-2. Tap the photo area to take a photo or pick one from your library (optional but recommended).
-3. Fill in the item name, category (e.g. Roller Grill, Pizza, Sandwiches), price, estimated preparation time, and an optional short description.
-4. As you type the category, suggestions from existing categories appear: tap one to reuse it, or type your own.
-5. Tap **Add to Menu**. The item is live immediately.
-
-**Edit or remove an item:**
-1. Tap the pencil icon on any store-created item.
-2. Update any field or swap the photo.
-3. Tap **Save Changes**, or tap **Remove from Menu** at the bottom to delete the item entirely (requires confirmation).
-
-> Items marked **Catalog** come from the shared Lucky Stop catalog managed centrally. These can be toggled available/sold out but cannot be edited or deleted at the store level.
-
-### 18.3 Things to Know
-
-- Always keep the menu accurate: if an item is unavailable, mark it Sold Out right away rather than letting customers order something you can't make.
-- Category names are shared across your store's menu. Use consistent names (capitalise the same way each time) so items group cleanly.
-- Pricing changes take effect immediately for new orders: existing open orders are not affected.
+**Fire, injury or a robbery: call 911 first.** The app is not for emergencies.
 
 ---
 
-## 19. Shelf/Price Labels
+## 11. Price Check and shelf labels
 
-Tap **Labels** in the menu to build a list of shelf/price tags and print them all at once. The catalog is shared chain-wide, so a label added by any store is visible to everyone, but each store has its own price and its own print history.
+### 11.1 Price Check
 
-The screen has two tabs:
-- **Catalog** is where you browse and pick labels.
-- **My Prints** is your list. Whatever is on it is exactly what prints.
+Menu > **Price Check**. Scan a barcode or type it. You see the price at your store and whether the shelf label is still right. If the label is old, tap **Add to My Prints**.
 
-Your My Prints list is kept on your own phone. It stays put if you close the app, and coworkers do not see it.
+### 11.2 Print labels
 
-### 19.1 Picking Labels from the Catalog
+1. Menu > **Labels**.
+2. Tap the labels you need, or tap **Scan** and scan the items on the shelf. They go to **My Prints**.
+3. Open **My Prints** and set how many copies you want.
+4. Put a label sheet in the printer (30 labels on a sheet) and tap **Print**. In the print window choose Letter paper and 100% size.
+5. The app asks **"Did the labels come out right?"** Say yes only if they printed on the stickers.
 
-- Tap a label to add it to My Prints. Tap it again to take it off. The count on the **My Prints** tab goes up as you go.
-- Use the search box to find a product by name or barcode. Tap the filter icon to narrow the list by status (for example **Needs Reprint**) or by category.
-- Tap **Add all** to add everything currently shown, for example a whole category. Labels with no price yet are skipped, because they cannot be printed.
-- A yellow banner appears when some of your store's labels need a reprint (their price changed). Tap **Show** to jump straight to them.
-- Tap the pencil on a label to edit its name, price, deal, barcode, category, or template.
-- Labels you have already printed can be added again at any time to reprint them.
-- If you work at more than one store, tap the store name under **Labels** to switch. Prices, print history, and your My Prints list are kept separately for each store.
+- Started sheet with labels missing? Set **Start at label** to the first free spot.
+- A yellow bar means prices changed and labels need a reprint. Tap **Show**.
+- **Stickers** prints the deal stickers. **Take these down** lists deals that ended: take those off the shelf.
+- **Change price** changes the price at your store only. Do it only when your manager says so.
+- Only a manager or HQ can change a name, a barcode or a design.
 
-### 19.2 Scanning Labels
+### 11.3 A new item
 
-Tap **Scan** and point the camera at a barcode.
-- If the product is already in the catalog, it goes straight onto My Prints and the camera stays open for the next item. Scan the same barcode again to add one more copy. A short confirmation appears at the bottom of the camera view.
-- If the product is new, the app looks it up and fills in the name where it can. Confirm or type the name, then fill in the label (regular price, an optional deal such as 2 for $5, category, template) and save. The new label is added to the catalog and to My Prints, and the camera opens again so you can keep working down the shelf. Tap the X to stop.
-
-You can also search the Catalog for a barcode or name. If nothing matches, tap **Add ... as new label**. If the barcode is one the app already knows, the product's name and category are filled in for you.
-
-### 19.3 Printing Labels
-
-Open the **My Prints** tab.
-- Set how many copies of each label you want with the **-** and **+** buttons, or type a number.
-- Tap **Change price** to set a price for your store only, and optionally choose how long it lasts. After that date it goes back to the regular price by itself.
-- A label with no price shows **Set price**. Every label needs a price before you can print.
-- Tap the trash can to take a label off the list, or **Clear all** to start over. Nothing is deleted from the catalog.
-- Tap **Print** to print the whole list, or **PDF** to share it as a file. Labels are sized for a standard Avery 5160 address-label sheet (30 per sheet).
-- After a successful print the list empties and the labels are marked as printed for your store. If you cancel the print dialog, nothing changes and your list stays as it was.
-
-### 19.4 Checking a Price
-
-Tap **Price Check** at the top of the Labels screen and scan any item to see what it costs at your store. From there you can add it to My Prints.
+Scan it. If the app does not know it, type the name and the price. Check for a match first, so the same item is not in the list twice.
 
 ---
 
-## 20. Critical Rules: Read These Carefully
+## 12. Chat, notifications and staff rankings
 
-These rules are not negotiable. Violating them can result in disciplinary action or termination.
+### 12.1 Store Chat
 
-### Rule 1: ALWAYS Upload a Receipt
+Messages to your store's team. You can send a photo or a PDF. To write to one person, tap **To: Everyone** and choose them. Only that person and HQ can read it. Messages are deleted after 90 days.
 
-Every qualifying transaction must have a receipt photo. No exceptions.
-- If a customer has no receipt, the transaction cannot be processed.
-- If the receipt is unreadable (too dark, blurry, cut off), retake the photo.
+### 12.2 Notifications
 
-### Rule 2: NEVER Process a Transaction for Yourself
+The bell on Home. Tap a message to open the right screen. If the app says notifications are off, turn them on, or you will miss orders and shift answers.
 
-Do not scan your own QR code or process a transaction that grants points to your own account. This is fraud. It is detected automatically and will result in immediate disciplinary action.
+### 12.3 Staff Rankings
 
-### Rule 3: Do Not Process Transactions for Family or Friends Who Are Not Genuine Customers
+After a sale, a customer can rate the visit with 1 to 5 stars. You see your own rating and your place at your store. You do not see who gave which rating. The best rating this month is **Employee of the Month**.
 
-Only process transactions for customers who have actually made a purchase at your store, with a valid receipt. Granting points for fake or exaggerated purchases, even for friends or family: is fraud.
-
-### Rule 4: Enter the Exact Amount from the Receipt
-
-Do not inflate the purchase amount to give a customer more points. Enter the exact total shown on the receipt. Discrepancies between entered amounts and receipt photos are reviewed by management.
-
-### Rule 5: Do Not Share Your Account Credentials
-
-Never share your phone number + PIN combination with anyone, including other employees. Every employee must use their own account.
-
-### Rule 6: Report Suspicious Activity
-
-If you notice a customer or another employee attempting to abuse the loyalty system, report it to your manager immediately. Examples:
-- A customer presenting someone else's QR code.
-- A customer attempting to use the same receipt twice.
-- A coworker processing transactions without receipts.
+Being friendly and quick, and reminding people about the app, gets you good ratings.
 
 ---
 
-## 21. Common Situations: Quick Reference
+## 13. Your profile and your PIN
 
-| Situation | What to Do |
-|---|---|
-| Customer QR code won't scan | Check lighting, ask customer to increase brightness, try again from a different angle |
-| Customer forgot to show QR code before payment | Cannot process retroactively: next time, QR code must be shown first |
-| Customer has no receipt | Cannot process: explain receipt is required for every transaction |
-| Receipt photo is blurry | Tap Retake and take another photo in better lighting |
-| Customer wants to redeem their credits | Scan QR → Redeem Credits → enter amount |
-| Customer has a catalog reward code | Scan QR → Pending Catalog Redemptions → confirm |
-| New customer's free welcome item | Scan QR → Welcome gift card (top) → tap the item → Give |
-| Customer says they didn't get their points | Check their transaction history (visible after scan): if processing error, ask manager |
-| Store is out of a product | Stock Request → New Request → Low Stock |
-| Refrigerator is broken | Requests → Work Order → High priority |
-| I want to request time off | Schedule → New Request → Time Off → select date |
-| I forgot my PIN | Log in screen → Forgot PIN → enter phone → OTP → reset PIN |
+Menu > **Profile**:
+
+- **Change PIN:** do it when someone may have seen it
+- **Biometric Login:** sign in with your fingerprint or face
+- **Update Name**, your photo and your **Recovery Email**
+- **Language:** English or Español
+- **Sign Out:** always, on a phone that is not yours
+
+**Forgot your PIN?** On the sign-in screen tap **Forgot PIN?**. You get a code by text message and choose a new one. After 5 wrong PINs this is the way back in.
 
 ---
 
-## 22. Troubleshooting
+## 14. The rules
 
-**Problem: The app won't open or keeps crashing.**
-- Force-close the app and reopen it.
-- Check your internet connection (WiFi or cellular data).
-- Restart your phone.
-- Ensure the app is up to date in the App Store / Google Play.
+1. **A receipt photo for every sale.** No exceptions.
+2. **The exact amount on the receipt.** Never more, never less.
+3. **Never give yourself points**, and never scan for someone who did not buy anything.
+4. **Use only your own account.** Never share your PIN.
+5. **Change a price only when you were told to.** Then change the pump and the sign.
+6. **Do not take pictures of a customer's phone or QR code.**
+7. **See something wrong? Tell your manager.** For example: the same receipt used twice, or someone else's QR code.
 
-**Problem: I can't log in.**
-- Ensure you are entering the correct phone number (the one registered with your account).
-- If you've forgotten your PIN: on the login screen, tap **Forgot PIN** → enter your phone number → receive an OTP → follow the reset instructions.
-- If your account has been locked (too many wrong attempts), contact your manager or Lucky Stop HQ.
+Everything in the app is recorded with a name and a time. Breaking these rules can cost you your job.
 
-**Problem: The QR scanner is not opening.**
-- The app needs camera permissions. Go to your phone's Settings → Apps → Lucky Stop → Permissions → Camera → Allow.
+---
 
-**Problem: The camera won't focus on the receipt.**
-- Ensure good lighting.
-- Tap the screen where the receipt text is to manually focus.
-- Move the phone slightly closer or farther from the receipt.
-- Use the flash if the environment is dark.
+## 15. If something goes wrong
 
-**Problem: A transaction I processed is showing as "Flagged."**
-- Your manager has been notified to review it.
-- They will either approve or reject the transaction.
-- If you believe it was processed correctly, your manager may ask you about it: be ready to explain.
+### At the register
 
-**Problem: An employee request I submitted shows no response from the manager.**
-- Allow 24 hours for the manager to review requests.
-- Check the app's notification bell for any updates.
-- If urgent, contact your manager directly.
+- **The QR code will not scan.** Ask the customer to turn up their screen brightness and to close and open **My QR**. Clean your camera.
+- **"Not a Lucky Stop customer QR code."** They are showing another code. It must be **My QR** in the Lucky Stop app.
+- **"This customer was just served by you within the last 2 minutes."** The sale is already there. Look in **Recent sales** before you try again.
+- **"Check the price per gallon."** The price or the amount has a typing mistake.
+- **The photo does not upload.** Check your internet and tap the button again.
+- **You gave the wrong amount or the wrong person points.** Tell your manager right away. Only HQ can undo a sale.
+- **The customer says points are missing.** Look in **Recent sales**. If it is not there, they can use **Scan a receipt**. If that does not help: menu > **My Disputes** in their app.
+- **The internet is down.** Finish the sale in the register and ask the customer to keep the receipt and scan it in their app later.
 
-**For all other issues:** Contact your Store Manager or Lucky Stop support at support@luckystop.cliffindus.com.
+### The app
+
+- **"PIN sign-in is paused for this number."** Use **Forgot PIN?**.
+- **The camera does not open.** Phone settings > Apps > Lucky Stop > Permissions > Camera > Allow.
+- **No sound for hot food orders.** Turn on notifications for Lucky Stop in the phone settings, and check that the phone is not on silent.
+- **A button from this manual is missing.** Update the app in the store.
+- **The app is stuck.** Close it fully and open it again.
+
+### Who to ask
+
+1. Your store manager
+2. HQ
+3. App problems: **support@luckystop.cliffindus.com**. Write your store, what you tapped and what the screen said.
 `;
 export default employeeManual;

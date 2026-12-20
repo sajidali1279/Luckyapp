@@ -1,84 +1,79 @@
 # New Store Setup Checklist
 
-**Use this for every new store onboarding.** Complete every item before marking the store as live.
+**Last updated:** December 20, 2026
+
+Use this for every new store. Finish every item before customers hear about it. All of it is done on **admin.luckystop.cliffindus.com** unless it says otherwise. No database work is needed.
 
 ---
 
-## Phase 1 - Before Anything Else
+## Phase 1: Before anything else
 
 - [ ] Merchant Agreement signed and on file
-- [ ] Store owner has been briefed on the Store Owner Overview doc
-- [ ] Store name, address, and GPS coordinates confirmed
-- [ ] Confirm store minimum age requirement (standard = 18+, liquor stores = 21+)
-- [ ] Monthly subscription payment method confirmed
+- [ ] Store owner has read the Store Owner Overview
+- [ ] Store name, address and phone number confirmed
+- [ ] Does the store sell mainly alcohol? Then customers must be 21+ there
+- [ ] Monthly fee and payment method agreed
 
 ---
 
-## Phase 2 - Platform Configuration (You Do This)
+## Phase 2: Set up the store
 
-### Store Record
-- [ ] Create store in the database (via admin portal or direct DB entry)
-  - Store name (exactly as it should appear in the app)
-  - Address
-  - GPS coordinates (lat/lng) - use Google Maps to verify
-  - `minimumAge` field: set to `21` only for liquor/alcohol-primary stores, otherwise leave null
-- [ ] Verify store appears in the location detection test (open mobile app, stand near store or spoof GPS)
-- [ ] Confirm store radius (default 2-mile detection radius)
-
-### Manager Account
-- [ ] Create Store Manager account in the Staff page
-  - Name, phone number, role: STORE_MANAGER
-  - Assign to this store's ID
-- [ ] Send manager their login instructions (phone number + OTP flow)
-- [ ] Confirm manager can log in and sees their store's dashboard
-
-### Product Catalog
-- [ ] Confirm with store owner which products to offer as rewards
-  - Minimum: 3–5 items (e.g., fountain drink, coffee, snack bag, energy drink)
-  - Include credit cost for each (e.g., 500 credits = fountain drink)
-- [ ] Add catalog items via admin portal (SuperAdmin or DevAdmin access required)
-- [ ] Verify catalog items are visible in the customer app when near the store
-
-### Push Notifications
-- [ ] Confirm Firebase project has this store's device tokens configured
-- [ ] Send a test push notification to the manager's device
-- [ ] Verify notification is received
+- [ ] **Stores > + Add Store** (Dev Admin): name, address, city, state, ZIP code
+- [ ] **Edit store:** phone number, and **Auto-fill from Address** for the location. Check the pin on a map: the app finds the nearest store with it
+- [ ] Choose the **categories** the store sells (gas and diesel only if it has pumps) and the 21+ setting
+- [ ] **Store hours** for all seven days, and coming holidays
+- [ ] **Stores > Gas prices:** today's gas and diesel price. Add the store to a price group if it always shares a price
+- [ ] **Label printer:** print one test label sheet at the store and adjust if needed
+- [ ] **Invoices to PDI > item lists:** upload the store's "Current inventory by item" report from PDI
+- [ ] **Billing:** the store's plan and fee (Dev Admin)
+- [ ] **Hot food**, if the store sells it: Stores and hours, then Store menus. Check that the register has the same prices
+- [ ] **Offers > Joining & birthday:** which free items the store gives new customers
+- [ ] The store no longer shows under **Needs attention** (except "first sale")
 
 ---
 
-## Phase 3 - Employee Setup
+## Phase 3: People
 
-- [ ] Manager adds at least 2 employee accounts before go-live
-- [ ] Each employee logs in and completes setup (name, PIN)
-- [ ] Run a test scan with a real customer account:
-  - Employee scans QR
-  - Enter a test amount ($1.00)
-  - Take a receipt photo (can be a blank paper for testing)
-  - Grant points
-  - Verify customer sees credits in their balance
-- [ ] Verify transaction appears in the manager's dashboard
-- [ ] Print and post the Cashier Quick Reference Card at each register
+- [ ] **Staff > + New Account** for the manager, with this store. Give them the PIN in person
+- [ ] The manager signs in to the app **and** the website, and changes the PIN (Profile > Change PIN)
+- [ ] An account for every employee, with the right store
+- [ ] Every employee signs in, allows **notifications, location and camera**, and changes their PIN
+- [ ] The manager makes the weekly schedule (**Scheduling**)
+- [ ] **Daily tasks:** the checklist fits this store
+- [ ] Everyone has read the **Employee quick guide**. Print it and put it next to every register
 
 ---
 
-## Phase 4 - Go-Live Confirmation
+## Phase 4: Test at the store
 
-- [ ] Store owner walkthrough complete (confirm they understand the admin portal)
-- [ ] Manager confirmed comfortable with the scheduling and order list features
-- [ ] At least one offer created for launch week (bonus cashback promotion)
-- [ ] At least one banner uploaded (welcome banner or opening promotion)
-- [ ] Store marked as active in the system
-- [ ] Store owner has the support email: sksajidali1279@gmail.com
+- [ ] Open the app at the store: the right store name shows
+- [ ] A real customer account is scanned: $1.00, category Other, photo of a real receipt, **Points Granted!**
+- [ ] The customer sees the points, and the sale is in **Transactions**
+- [ ] Pick a reward in the customer app, confirm it at the register
+- [ ] Give one welcome gift
+- [ ] Hot food: place one order, accept it, mark it ready, complete it
+- [ ] Change the gas price in the app and check that customers see it
+- [ ] HQ undoes the test sale: Transactions > Details > **Void this sale**
 
 ---
 
-## Phase 5 - Post-Launch (First 30 Days)
+## Phase 5: Go live
 
-- [ ] **Day 3:** Check transaction log - confirm scans are happening correctly
-- [ ] **Day 7:** Follow up with manager - any staff confusion or issues?
-- [ ] **Day 14:** Review analytics - transaction count, points issued, active customers
-- [ ] **Day 30:** Check-in call or message with store owner - satisfaction, feature requests
-- [ ] Update changelog with go-live date and store number
+- [ ] Signs with the QR code for the app are up at the door, the registers and the pumps
+- [ ] One promotion or deal for the first week (**Offers**)
+- [ ] Store is switched on in **Stores**
+- [ ] The owner knows how to get help: **Support** in the app, or sksajidali1279@gmail.com
+
+---
+
+## Phase 6: The first 30 days
+
+- [ ] **Day 1:** stay close. Look at Transactions for held sales during the day
+- [ ] **Day 3:** are all shifts scanning? Any sale without a photo?
+- [ ] **Day 7:** call the manager. What is not clear to the team?
+- [ ] **Day 14:** look at sign-ups, purchases and points given
+- [ ] **Day 30:** talk to the owner about results and wishes
+- [ ] Write the go-live date and the store number in the changelog
 
 ---
 
@@ -86,11 +81,11 @@
 
 | Field | Value |
 |---|---|
-| Store Name | |
-| Store ID (DB) | |
-| Manager Name | |
-| Manager Phone | |
-| Go-Live Date | |
-| Subscription Start Date | |
-| Subscription Amount | $___/month |
-| Special Configuration | |
+| Store name | |
+| Manager name | |
+| Manager phone | |
+| Go-live date | |
+| Subscription start date | |
+| Monthly fee | $___ |
+| Price group (gas) | |
+| Anything special | |

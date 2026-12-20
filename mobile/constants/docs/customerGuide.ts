@@ -1,625 +1,315 @@
 // Auto-generated from docs/user-manual: do not edit directly
 const customerGuide = `# Lucky Stop App: Customer Guide
 
-**Your Guide to Earning Rewards at Lucky Stop**
-**Version:** 1.4 | Last Updated: July 21, 2026
+**Your guide to earning and using points at Lucky Stop**
+**Version:** 2.0 | Last Updated: December 20, 2026
+
+> The amounts, limits and dates in this guide are the ones in use today. They can change. What the app shows is always the current rule.
 
 ---
 
-## Welcome to Lucky Stop Rewards!
+## What is in this guide
 
-The Lucky Stop app lets you earn points on every purchase at any participating Lucky Stop location and redeem them for free products, in-store credits, and exclusive rewards. This guide covers everything you need to know to get the most out of your membership.
-
----
-
-## Table of Contents
-
-1. [Getting Started: Download and Registration](#1-getting-started--download-and-registration)
-2. [Your Home Screen](#2-your-home-screen)
-3. [Your QR Code: The Key to Earning Points](#3-your-qr-code--the-key-to-earning-points)
-4. [Earning Points on Your Purchases](#4-earning-points-on-your-purchases)
-5. [Understanding Your Points Balance](#5-understanding-your-points-balance)
-6. [Loyalty Tiers: Bronze to Platinum](#6-loyalty-tiers--bronze-to-platinum)
-7. [Checking Your Tier Progress](#7-checking-your-tier-progress)
-8. [Active Offers and Promotions](#8-active-offers-and-promotions)
-9. [Redeeming Points for In-Store Credits](#9-redeeming-points-for-in-store-credits)
-10. [The Rewards Catalog](#10-the-rewards-catalog)
-11. [Your Transaction History](#11-your-transaction-history)
-12. [Hot Food: Order Ahead](#12-hot-food--order-ahead)
-13. [Notifications](#13-notifications)
-14. [Leaderboard: How You Rank](#14-leaderboard--how-you-rank)
-15. [Product Requests: Ask for What You Want](#15-product-requests--ask-for-what-you-want)
-16. [Apply for a Job at Lucky Stop](#16-apply-for-a-job-at-lucky-stop)
-17. [Advertise Your Business](#17-advertise-your-business)
-18. [Your Profile](#18-your-profile)
-19. [Account Security](#19-account-security)
-20. [Frequently Asked Questions](#20-frequently-asked-questions)
+1. Get started
+2. Home and the menu
+3. Earn points
+4. Forgot to scan? Scan your receipt
+5. Your points and when they expire
+6. Tiers: Bronze to Platinum
+7. Offers and deals
+8. Use your points
+9. Welcome gift for new members
+10. Invite friends
+11. Streaks, badges, challenges and the daily game
+12. Gas prices and gas price alerts
+13. Hot food: order ahead
+14. Something is wrong with my points
+15. Ask for a product, find a job, advertise
+16. Notifications
+17. Your profile and your PIN
+18. Questions and answers
 
 ---
 
-## 1. Getting Started: Download and Registration
+## 1. Get started
 
-### Step 1: Download the App
+1. Download **Lucky Stop** from the App Store (iPhone) or Google Play (Android). It is free.
+2. Enter your US mobile number. We send you a 6-digit code by text message.
+3. Type the code, your name and a 4-digit PIN that you will remember.
+4. Confirm you are 18 or older and accept the Terms of Service and the Privacy Policy.
+5. Did a friend invite you? Enter their **invite code**. You can leave it empty.
 
-- **iPhone (iOS):** Open the App Store → Search "Lucky Stop" → Download.
-- **Android:** Open Google Play → Search "Lucky Stop" → Install.
-
-The app is free.
-
-### Step 2: Register Your Account
-
-Open the app and tap **Get Started** (or **Register**).
-
-You will need:
-- **Your mobile phone number**: this is your account identifier.
-- **A 4-digit PIN**: you'll choose this during registration.
-- **Your full name**, so we can personalize your experience.
-
-**Registration steps:**
-1. Enter your phone number.
-2. Tap **Send OTP**: you'll receive a text message with a verification code.
-3. Enter the code.
-4. Create your 4-digit PIN (choose something you'll remember).
-5. Enter your name.
-6. Confirm you are 18 years of age or older.
-7. Review and accept the Terms of Service and Privacy Policy.
-8. Tap **Complete Registration**.
-
-That's it! You're now a Lucky Stop Rewards member.
-
-### Step 3: Welcome Bonus (if available)
-
-New members may be eligible for a welcome bonus! Check your home screen: if a Welcome Bonus is available, visit any Lucky Stop location and ask the cashier to process your welcome bonus claim.
+That is it. One account for each person, and it works at every Lucky Stop store.
 
 ---
 
-## 2. Your Home Screen
+## 2. Home and the menu
 
-After logging in, you land on your home screen. Here's what you'll see:
+At the bottom of the screen you always have **Home**, **Rewards** and **Menu**. On Home you also have the **My QR** button.
 
-**At the top:**
-- Your name and current tier level (e.g., "Bronze Member").
-- A progress bar showing how far you are toward the next tier.
+**On Home you see:**
 
-**Points Balance:**
-- Your current points balance, prominently displayed.
-- A summary of recent points earned.
+- Your points, your tier, and how far the next tier is
+- What you can redeem now
+- Today's gas prices at the store near you
+- Promotions, deals and hot food deals
+- **Scan a receipt**, for a purchase you forgot to scan
 
-**Your QR Code:**
-- Tap the QR Code button to display your unique QR code for in-store use.
+**In the menu you find:**
 
-**Promotions Carousel:**
-- Scrolling banner images showing current Lucky Stop promotions.
+- **Main:** Home, Rewards, History, Hot Food
+- **Discover:** Invite friends, Ads & Promotions, Leaderboard, My progress, Gas price alerts, Careers, Request a Product, Missing person
+- **Account:** Notifications, My Disputes, Help & Guide, What's new, Profile
 
-**Active Offers:**
-- A summary of current bonus point opportunities.
-
-**Quick Actions:**
-- Buttons for your most-used features: Redeem, History, Catalog, and more.
+**Cuatro**, our four-leaf clover, shows you around and gives you tips.
 
 ---
 
-## 3. Your QR Code: The Key to Earning Points
+## 3. Earn points
 
-Your QR code is your loyalty card. It's how the cashier identifies your account when you make a purchase.
+1. Open the app and tap **My QR**.
+2. Show the code to the cashier when you pay.
+3. The cashier scans it, enters your purchase and takes a photo of the receipt.
+4. Your points are added, usually right away.
 
-### How to Display Your QR Code
+Some sales are checked by a manager first, for example large ones. History then says **Under review**, and the points come after the check.
 
-**Option 1: Home Screen**
-Your QR code button is visible on the home screen. Tap it to expand the full-screen QR code.
+**How many points?** You get a percentage of what you spend, and 100 points are worth $1. Higher tiers get more. Example: you spend $50 and your rate is 3%. You get $1.50, which is **150 points**.
 
-**Option 2: Automatic Display**
-When you open the app, your QR code is accessible within one tap at all times.
+- **Gas and diesel** earn cents for every gallon instead of a percentage.
+- **Promotions** are added by themselves. You do not have to do anything.
+- One purchase can earn at most 10% in all.
+- **Lottery, money orders and gift cards never earn points.**
+- Cigarettes, tobacco and beer earn points as "Other".
 
-### When to Show Your QR Code
-
-Show your QR code to the cashier **before or at the time of payment**, every time you make a purchase. Don't wait until after you've paid: points cannot be added retroactively.
-
-### Tips for Showing Your QR Code
-
-- Turn up your phone's **screen brightness** before showing the cashier: a dim screen is harder for the scanner to read.
-- Keep the QR code steady: don't move or tilt the phone while the cashier scans.
-- If the scan fails, try moving slightly closer or farther from the cashier's device.
-
-### Your QR Code is Personal
-
-Your QR code is unique to your account. **Do not share it with others**: points are for your purchases only.
+**Tips:** turn up your screen brightness and hold the phone still. Your QR code is only for your own purchases, so do not share it.
 
 ---
 
-## 4. Earning Points on Your Purchases
+## 4. Forgot to scan? Scan your receipt
 
-### The Basics
+1. On Home tap **Scan a receipt**.
+2. Lay the receipt flat in good light. The store address, the date and the total must be readable.
+3. Take the photo and tap **Send for points**.
 
-Every time you make a qualifying purchase at a Lucky Stop location:
-1. Show your QR code to the cashier.
-2. The cashier scans it and enters your purchase details.
-3. They take a photo of your receipt.
-4. Points appear in your account immediately.
+Good to know:
 
-### How Many Points Do You Earn?
-
-Your points are calculated as a percentage of your purchase amount (your **cashback rate**):
-
-- Every tier has its own rate, shown in the app on your tier card. Higher tiers earn more.
-- Category bonuses and promotions can add more, up to **10%** of a purchase in all.
-
-**Example:**
-If your rate is 5% and you spend $50 at Lucky Stop:
-> $50 × 5% = $2.50 in credits = **250 points**
-
-### What Products Qualify?
-
-Most purchases at Lucky Stop qualify, including:
-- Groceries
-- Frozen Foods
-- Fresh Foods
-- Gas and Diesel
-- Hot Foods
-- Other store products
-
-### Gas Purchases
-
-Gas and diesel purchases earn points too! Depending on your tier and any active promotions, your gas reward may be either:
-- A **percentage** of your total gas purchase, or
-- A **cents-per-gallon bonus** (e.g., earn an extra 3¢ for every gallon of gas you pump).
-
-The App will always show which method applies to you.
-
-### When Do Points Show Up?
-
-Points appear in your account **immediately** after the cashier completes the transaction in the app. You'll see your balance update in real-time and may receive a push notification confirming the transaction.
+- The receipt can be at most **2 days** old, and you can send **5 a day**.
+- It works only for a purchase that did not get points yet.
+- Many receipts are approved right away. Others are checked by the store or our team. You get a message either way, and if it is not approved you see why.
+- **Gas:** use the receipt that prints **after** you pump. A prepay receipt is printed before you pump. Your first few prepay receipts earn points, and later ones are checked by our team.
 
 ---
 
-## 5. Understanding Your Points Balance
+## 5. Your points and when they expire
 
-**Your points balance is displayed on your home screen.**
+**100 points = $1.** Points are for use in our stores. They cannot be changed into cash or given to someone else.
 
-Think of points as in-store credits:
-- **1 point = $0.01 in credit value** (100 points = $1.00).
-- Points are earned on every qualifying purchase.
-- Points can be redeemed for free products or applied as a discount on future purchases.
+**Points expire 90 days after you earn them.** Your oldest points are always used first. The app shows when your next points expire, and we send a reminder 7 days before. Points you already had when expiration started on October 31, 2026 count their 90 days from that day.
 
-**Points expire 90 days after you earn them.** Your oldest points are always used first, the app shows when your next points expire, and we send a reminder 7 days before. Points you already had when expiration started count their 90 days from that day.
+Every purchase and every reward is in menu > **History**.
 
 ---
 
-## 6. Loyalty Tiers: Bronze to Platinum
+## 6. Tiers: Bronze to Platinum
 
-The more you shop at Lucky Stop, the higher your tier, and the more you earn!
+Your tier depends on the points you earn in a half year: January to June, and July to December.
 
-| Tier | Color | Cashback Rate |
-|---|---|---|
-| **Bronze** | 🥉 | Starting rate |
-| **Silver** | 🥈 | Higher |
-| **Gold** | 🥇 | Higher |
-| **Diamond** | 💎 | Higher |
-| **Platinum** | 🏆 | Highest |
+- **Bronze:** everyone starts here. 1% back, 2 cents a gallon.
+- **Silver** (3,000 points): 2% back, 3 cents a gallon, and 7 free fountain refills in the half year.
+- **Gold** (5,000 points): 3% back, 4 cents a gallon plus a 5 cent bonus, and 1 free fountain refill every day.
+- **Diamond** (10,000 points): 4% back, 5 cents a gallon plus a 7 cent bonus, and 1 free fountain refill every day.
+- **Platinum** (15,000 points): 5% back, 10 cents a gallon plus a 10 cent bonus, and 1 free fountain refill every day.
 
-*The current rates and points needed for each tier are shown in the app.*
+Bring your own cup for the refills, and show your QR code to the cashier.
 
-### How Tiers Work
+You move up as soon as you have the points. On January 1 and July 1 the count starts again from 0 and your tier goes down one step. Bronze stays Bronze. Keep shopping to climb back.
 
-Your tier is determined by how many points you earn within each **Tier Period** of six months (January to June, and July to December). As you accumulate points within the period:
-- You move up tiers automatically when you cross each threshold.
-- Your tier cashback rate increases immediately when you tier up.
-- On January 1 and July 1 your period points start again from 0 and your tier steps down one level (Bronze stays Bronze). Keep shopping to climb back up; the app tells you if your tier stepped down.
-
-**Think of it this way:** Earn more, unlock a higher rate, earn even more. The more regularly you shop at Lucky Stop, the better your rewards get.
+Using your points does not lower your tier.
 
 ---
 
-## 7. Checking Your Tier Progress
+## 7. Offers and deals
 
-Your home screen always shows:
-- Your current tier level.
-- Your current period points.
-- The progress bar to the next tier.
-- How many more points you need to reach the next tier.
+- **Promotions** give you extra points. They are added when the cashier scans your QR code. Some are only for one store, some hours or some tiers: the app tells you.
+- **Deals** are prices in the store, like "2 for $5". You pay that price at the register.
+- **Flash deals** last only a few hours. The app shows the time left.
+- **Coming soon** cards count down to a new deal. Tap **Remind me** and we tell you when it starts.
 
-Tap the tier badge or progress bar for more detail, including:
-- Your lifetime accumulated points.
-- The tier period window (start and end dates).
-- Available tier benefits.
+Some offers are for customers of 21 and older. The app asks you to confirm your age once.
 
 ---
 
-## 8. Active Offers and Promotions
+## 8. Use your points
 
-Lucky Stop regularly runs limited-time bonus point promotions. These appear in the **Offers** section of the app (tap the Offers tab or the promo banner on your home screen).
+### 8.1 Pick a reward
 
-### Types of Offers
+1. Tap **Rewards** and choose an item. **Ready now** shows what you can get with your points today.
+2. Tap **Redeem**. You get a code.
+3. Show the code to the cashier within **30 minutes**. They scan your QR code and hand you the item.
 
-- **Category Bonuses:** Earn extra points on specific products (e.g., "Extra 3% on all Frozen Foods this weekend").
-- **Gas Bonuses:** Extra cents-per-gallon on fuel purchases.
-- **Deal Promotions:** Special deals displayed as text (e.g., "2 for $5 on hot dogs").
-- **Tier-Specific Offers:** Some offers have different bonus rates for different tier levels.
+Only pick it when you are in the store. If the time runs out, your points come back by themselves. You can also cancel it: tap **Cancel Redemption**.
 
-### How to Use an Offer
+### 8.2 Money off your bill
 
-No action is required on your part! Just show your QR code as usual. The cashier's app automatically applies the current bonus rates applicable to your purchase category and tier.
+Tell the cashier how much you want to use. They scan your QR code and take it off your bill. It can be a part of your points, but never more than the bill. This cannot be undone.
 
-### Offer Banners
+### 8.3 Pay for hot food
 
-The scrolling banner at the top of your home screen shows the latest Lucky Stop announcements and promotions. Tap any banner to see more details.
-
----
-
-## 8a. Invite Friends
-
-Open the menu and tap **Invite friends**, or tap the **Invite friends** card on your home screen.
-
-- Tap **Share invite** to send your code and a link by text, WhatsApp or any app, or tap **Copy** to copy just the code.
-- Your friend downloads Lucky Stop and enters your code in **Invite code** when they create their account.
-- When they make a qualifying first purchase in time, **you both get credits**. The Invite friends screen shows today's amounts, the minimum purchase and the time limit, and you get a notification when it happens.
-- There is a monthly limit on how many friends you can earn for (shown on the screen). The screen shows each friend you invited and whether you were paid.
-
-**Were you invited but forgot the code?** Open Invite friends soon after joining, before your first purchase, and add it under **Were you invited?** (the screen says how many days you have).
-
-*The amounts and rules shown in the app are always the current ones.*
+You can pay a whole hot food order with points in the app. See section 13.
 
 ---
 
-## 9. Redeeming Points for In-Store Credits
+## 9. Welcome gift for new members
 
-Want to use your points as cash toward your next purchase? You can redeem any amount of your points balance as in-store credit.
+For your first **7 days** you can get **one free item a day**: a fountain drink, a coffee, a 12oz soda or a hot food snack.
 
-### How to Redeem In-Store
+1. Choose today's item on Home.
+2. Show the code to the cashier.
 
-1. Tell the cashier you would like to redeem your points.
-2. The cashier will scan your QR code.
-3. You confirm how many points (or what dollar amount) you want to apply to your purchase.
-4. The cashier confirms the redemption.
-5. The credit is applied: your points balance is reduced, and your purchase total is reduced by the equivalent amount.
-
-### Things to Know
-
-- You can redeem any amount up to your full balance.
-- You can't redeem more than your purchase total.
-- You can redeem partial points (e.g., use 300 points and pay the rest normally).
-- Redemptions are final once confirmed.
-- Points have no cash value: they can only be used for in-store purchases.
+Each day's gift is only for that day. What you can choose can be different from store to store.
 
 ---
 
-## 10. The Rewards Catalog
+## 10. Invite friends
 
-The Rewards Catalog is a collection of specific items you can claim with your points: free products, exclusive Lucky Stop merchandise, and more.
+Menu > **Invite friends**.
 
-### Browsing the Catalog
+1. Tap **Share invite** to send your code.
+2. Your friend enters the code when they create their account.
+3. When they make their first purchase in time, **you both get paid in credits**.
 
-Tap **Catalog** (or **Rewards**) in the bottom navigation. You'll see all available items with:
-- Item name and description.
-- An icon or image.
-- How many points it costs.
-
-### Redeeming a Catalog Item
-
-1. Tap the item you want.
-2. Tap **Redeem for X Points**.
-3. Confirm the redemption: your points are immediately deducted.
-4. You receive a **unique redemption code** with an expiration date and time.
-5. Visit any participating Lucky Stop location before the code expires.
-6. Show the cashier your redemption code (displayed in the app under **My Redemptions**).
-7. The cashier confirms and provides your item.
-
-### Your Pending Redemptions
-
-Tap **My Redemptions** (or find it in your profile) to see all active redemption codes, including their expiration time.
-
-### If Your Code Expires
-
-If you don't use your redemption code before it expires, the points are automatically returned to your account. You can then initiate a new redemption when ready.
-
-### Canceling a Redemption
-
-Changed your mind? You can cancel a pending redemption before the cashier confirms it. Tap the redemption → **Cancel Redemption**. Your points are returned immediately.
+The screen shows today's amounts, the smallest purchase that counts, the time limit and how many friends you can earn for in a month. Did you forget to enter a code? Add it under **Were you invited?** in your first days, before your first purchase.
 
 ---
 
-## 11. Your Transaction History
+## 11. Streaks, badges, challenges and the daily game
 
-View every points transaction on your account by tapping **History** in the bottom navigation.
+These show in the app when they are running.
 
-Each entry shows:
-- **Date and time** of the transaction.
-- **Lucky Stop location** where it was processed.
-- **Purchase category** (Groceries, GAS, etc.).
-- **Purchase amount.**
-- **Points earned or deducted.**
-- **Cashback rate applied.**
-
-### Reporting Missing or Incorrect Points
-
-There are two ways to report a problem, depending on whether the transaction shows up in your History:
-
-**If the transaction is in your History (points look wrong, or you want to flag it):**
-1. Tap the transaction to open its detail view.
-2. Tap **Dispute This Transaction**.
-3. Describe the issue and submit. Your store's manager reviews it with the transaction and receipt photo already attached: no need to re-enter the store or amount.
-
-**If the transaction isn't in your History at all:**
-1. Go to **My Reports** (in your Profile).
-2. Tap **Report Missing Points**.
-3. Describe what happened: which store, roughly when, and what you purchased.
-4. Submit. This goes to the store's manager for review.
-
-Either way, you can track the status of anything you've reported from the **My Reports** screen, and you'll get a notification when it's resolved.
+- **Visit streak:** buy with the app every week and get bonus points when you reach a goal.
+- **Badges:** see them in menu > **My progress**.
+- **Challenge of the week:** do what it says before the time runs out and get a reward.
+- **Daily game:** one free play a day. No purchase necessary. The rules and the chances are in the game.
+- **Birthday:** add the month and day in Profile. In your birthday month you may get a treat.
 
 ---
 
-## 12. Hot Food: Order Ahead
+## 12. Gas prices and gas price alerts
 
-Some Lucky Stop locations offer a Hot Food menu through the app. You can browse available items and place an order directly from your phone.
+Home shows today's gas and diesel price at the store near you, and when it was updated.
 
-### Browsing the Hot Food Menu
+In menu > **Gas price alerts** choose a store and a price. We tell you when the price is at or under it.
 
-Tap **Hot Food** in the menu (or the Hot Food tile on your home screen). You will see all currently available hot food items at your nearest participating Lucky Stop location, including:
-- Item name and description.
-- Price (in dollar amount).
-- Estimated preparation time.
-
-### Placing an Order
-
-1. Tap the item(s) you want to order.
-2. Tap **Place Order**.
-3. You will receive a push notification when your order is ready for pickup.
-
-### Picking Up Your Order
-
-Go to the counter and let the cashier know you have a hot food app order. They will look up your order and hand it over.
-
-### Things to Know
-
-- Hot food orders are pay-in-store at pickup (the app does not charge your card).
-- Hot food purchases qualify for loyalty points: show your QR code as usual when you pay.
-- Not all Lucky Stop locations offer hot food ordering. If the menu is unavailable, the tab will not be shown.
+When the price changes at a store where you shop, you see it in menu > **Notifications**, at most twice a day.
 
 ---
 
-## 13. Notifications
+## 13. Hot food: order ahead
 
-Lucky Stop sends you notifications to keep you in the loop about your account and promotions.
+For stores with hot food in the app.
 
-### Types of Notifications
+1. Open **Hot Food** and check the **pickup store** at the top. Your order goes only to that store.
+2. Choose your food, the size and the add-ons. **Combo deals** save you money.
+3. Choose the pickup time: **As soon as possible** or **Later**.
+4. Choose how to pay: at the counter, or **Pay with points** for the whole order.
+5. Tap **Place order**.
 
-- **New promotions:** When Lucky Stop creates a new offer or deal.
-- **Points earned:** After each transaction, a summary of points credited.
-- **Tier upgrade:** When you level up to the next tier: congratulations!
-- **Tier benefit available:** When a special in-store benefit unlocks for your tier.
-- **Redemption reminders:** If your catalog redemption code is about to expire.
-- **Lucky Stop news:** Important announcements.
+**After that:**
 
-### Managing Notifications
+- Follow it in **My Orders**: Placed, Accepted, Ready, Picked up. You get a message when it is ready.
+- Tap **I'm here** to tell the kitchen you are inside, or at which pump.
+- You can cancel until the kitchen starts. If nobody accepts the order in time it is cancelled and you pay nothing.
+- If you paid with points and the order is cancelled, your points come back.
+- Pay at the counter? Show your QR code too, so you earn points. An order paid with points does not earn points.
 
-Tap the **bell icon** in the app to see all your notifications. Tap **Mark All Read** to clear the badge.
-
-To turn off promotional notifications:
-- Go to your phone's **Settings → Notifications → Lucky Stop** → toggle off the notification types you don't want.
-
-Turning off notifications won't affect your account or points.
-
-**Note:** Notifications for expired offers automatically disappear from your list: we keep your notification inbox clean.
+Some food is only served at certain times, like breakfast. The menu says when.
 
 ---
 
-## 14. Leaderboard: How You Rank
+## 14. Something is wrong with my points
 
-The Lucky Stop Leaderboard shows the top loyalty members ranked by points earned in the current period. It's a fun way to see how you compare with other dedicated Lucky Stop customers.
+**The purchase is in History but looks wrong:** open it and tap **Dispute This Transaction**.
 
-### Viewing the Leaderboard
+**The purchase is not in History:** try **Scan a receipt** first (section 4). If that does not work, go to menu > **My Disputes** > **Report Missing Points**. Tell us the store, the day, the amount and what you bought.
 
-Tap **Leaderboard** in the bottom navigation (or find it in the home screen quick actions).
-
-You'll see:
-- Top-ranked customers by points this period.
-- Your own ranking (scroll down or look for your row).
-- Tier badges for top members.
-
-### What's Shown
-
-The leaderboard shows your first name and tier. Full names are not displayed to other users.
+You can report a purchase for 60 days. The store checks it, and you get a message with the answer. You see all your reports in **My Disputes**.
 
 ---
 
-## 15. Product Requests: Ask for What You Want
+## 15. Ask for a product, find a job, advertise
 
-Can't find your favorite product at your local Lucky Stop? Submit a product request and let the store manager know what you'd like them to stock.
-
-### Submitting a Product Request
-
-1. Tap **Request a Product** in the home screen quick actions (or find it in the menu).
-2. Select the Lucky Stop store you're requesting from.
-3. Enter:
-   - **Product name:** What you're looking for.
-   - **Description:** (Optional) More details: brand, size, flavor, etc.
-4. Tap **Submit Request**.
-
-### Tracking Your Request
-
-Go to **My Requests** in your profile to see the status:
-- **Pending:** Manager has not yet responded.
-- **Accepted:** Great news: the manager is working on stocking this product!
-- **Declined:** The store cannot accommodate this request (you may see a note explaining why).
+- **Request a Product:** tell your store what you want to buy there. The app says if the store already sells it. Your request stays open for 7 days, and you get a message with the store's answer.
+- **Careers:** see open jobs and apply in the app.
+- **Promote Your Business** (in Profile): ask us to show your business in the app. This is paid advertising, and we contact you about the price.
+- **Missing person:** families can ask us to share a missing person notice with our customers.
 
 ---
 
-## 16. Apply for a Job at Lucky Stop
+## 16. Notifications
 
-Looking for work? You can apply directly for available positions at Lucky Stop locations through the app.
+We tell you when points arrive, when an order is ready, when points are about to expire and when there is a new offer. Menu > **Notifications** has them all.
 
-### Browsing Job Listings
+To stop them, use your phone's settings: **Settings > Notifications > Lucky Stop**. Your points keep working.
 
-Tap **Careers** in the menu. You'll see available positions at Lucky Stop locations near you, including:
-- Cashier
-- Assistant Manager
-- Store Manager
-- Food Prep
-- Night Shift
-- Fuel Attendant
-
-### Submitting an Application
-
-Tap the position you're interested in and tap **Apply Now**. Fill in:
-- Your full name.
-- Contact phone number.
-- Email address (optional).
-- The Lucky Stop location you're applying to.
-- Your work availability (Full-time or Part-time, and which shifts you can work).
-- Prior experience (optional).
-- A personal message (optional: tell them why you'd be a great fit!).
-
-Tap **Submit Application**.
-
-You can track your application status in **My Applications** in your profile. A Lucky Stop representative will contact you directly if your application advances.
+Menu > **What's new** shows what changed in the app and what is coming.
 
 ---
 
-## 17. Advertise Your Business
+## 17. Your profile and your PIN
 
-Do you own a business? Lucky Stop offers an advertising opportunity to reach loyal Lucky Stop customers.
+Menu > **Profile**:
 
-### How It Works
+- Your name, photo, birthday and recovery email
+- **Change PIN**
+- **Biometric Login:** sign in with your face or fingerprint
+- **Language:** English or Español
+- **Delete My Account**
 
-Submit a promotion request and, if approved, your business is featured in the **Ads** section of the Lucky Stop app, visible to all app users. This is a paid advertising arrangement: the Lucky Stop team will contact you with pricing details after reviewing your request.
+**Keep your PIN secret.** Our staff never ask for it.
 
-### Submitting a Business Promotion Request
+**Forgot your PIN?** Tap **Forgot PIN?** when you sign in. We send a code by text message and you choose a new PIN. After 5 wrong PINs this is also the way back in.
 
-1. Tap **Profile** → **Promote Your Business**.
-2. Fill in:
-   - **Your Name** and **contact phone number**.
-   - **Business Name** (required).
-   - **Business Description** (required): what do you offer, where are you located, what makes you special?
-   - **Website** (optional).
-   - **Business Image or Logo** (optional but recommended).
-3. Tap **Submit Request**.
+**New phone?** Install the app and sign in with the same number and PIN. Your points are still there.
 
-### After Submission
-
-The Lucky Stop team reviews your request and will contact you via the phone number you provide. You can track your request status in Profile → **Promote Your Business**:
-- **Pending:** Under review.
-- **Approved:** Your ad is live!
-- **Rejected:** Request was not approved.
+**No longer have your old phone number?** Write to support@luckystop.cliffindus.com and we help you.
 
 ---
 
-## 18. Your Profile
+## 18. Questions and answers
 
-Your Profile is where you manage your account settings.
+**Can I get points for something I bought yesterday?**
+Yes, if you have the receipt. Tap **Scan a receipt** on Home. The receipt can be at most 2 days old.
 
-**Access it:** Tap **Profile** in the bottom navigation.
+**My points are not there. What now?**
+Look in History. **Under review** means a manager is checking the sale. If the purchase is not there, scan your receipt or send a report.
 
-### What You Can Do in Profile
+**Do my points expire?**
+Yes, 90 days after you earn them. The oldest are used first and we remind you 7 days before.
 
-| Setting | How to Access | What It Does |
-|---|---|---|
-| **Update Name** | Profile → Update Name | Change your display name |
-| **Change PIN** | Profile → Change PIN | Update your security PIN |
-| **Language** | Profile → Preferences → Language | Switch between English and Español |
-| **Recovery Email** | Profile → Recovery Email | Add email for account recovery |
-| **Profile Photo** | Tap your avatar at top | Upload a profile picture |
-| **Biometric Login** | Profile → Biometric Login | Enable Face ID / Touch ID login |
-| **Promote Your Business** | Profile → Advertising | Submit a business promo request |
-| **Leaderboard** | Profile → Community | View leaderboard |
-| **Sign Out** | Profile → Sign Out | Log out of the app |
+**Can I get cash for my points?**
+No. You can use them for rewards, money off your bill and hot food.
 
-### Your Points Balance in Profile
+**Can my family use my QR code?**
+No. Everyone needs their own account. It is free.
 
-Your current points balance is also shown in the header of your profile screen.
+**Can I use points at another Lucky Stop?**
+Yes, your points work at every Lucky Stop store in the app. Some rewards are only at some stores: the app says so.
 
----
+**The cashier cannot scan my code.**
+Turn up the brightness, hold the phone still and wipe the screen.
 
-## 19. Account Security
+**I think someone used my account.**
+Change your PIN right away and write to support@luckystop.cliffindus.com.
 
-### Your PIN
+**How do I delete my account?**
+Profile > **Delete My Account**. Your points are lost and this cannot be undone.
 
-Your 4-digit PIN is your account password. Choose something memorable but not obvious (avoid "1234" or your birthday).
-
-**Change your PIN regularly:** Profile → Change PIN.
-
-**Never share your PIN** with anyone, including Lucky Stop employees. Lucky Stop staff will never ask for your PIN.
-
-### Biometric Login
-
-Enable biometric login (Face ID, Touch ID, or fingerprint) for a faster and more secure login experience:
-Profile → **Biometric Login** → toggle on → confirm with your face or fingerprint.
-
-### Recovery Email
-
-Add a recovery email as a backup in case you ever lose access to your phone number:
-Profile → **Recovery Email** → enter your email → Save.
-
-### If You Lose Your Phone
-
-Your account data (QR code, points, history) is stored securely on our servers. If you lose your phone:
-1. Get your new phone.
-2. Download the Lucky Stop app.
-3. Log in with your phone number and PIN.
-4. Your account is restored.
-
-If someone else has your phone and might access your account, contact support immediately: support@luckystop.cliffindus.com.
-
-### Forgot Your PIN?
-
-On the login screen, tap **Forgot PIN**. You'll receive an OTP to your registered phone number. Once verified, you can set a new PIN.
-
-If you no longer have access to your registered phone number, contact support for account recovery options.
+**I have another question.**
+Ask at any Lucky Stop store or write to support@luckystop.cliffindus.com.
 
 ---
 
-## 20. Frequently Asked Questions
-
-**Q: Can I use the app in Spanish?**
-A: Yes! Go to Profile → Preferences → Language and select **Español**. The app switches to Spanish immediately and remembers your choice.
-
-**Q: Is the Lucky Stop app free?**
-A: Yes! The app is completely free to download and use.
-
-**Q: How quickly do points appear after a purchase?**
-A: Immediately: your balance updates as soon as the cashier completes the transaction.
-
-**Q: Can I earn points if I forget to show my QR code?**
-A: Unfortunately, no. Points cannot be added to purchases after the fact. You must show your QR code to the cashier before or at the time of payment.
-
-**Q: Do my points expire?**
-A: Yes, 90 days after you earn them. Your oldest points are used first, the app shows the date of your next expiring points, and we remind you 7 days before.
-
-**Q: Can I have multiple accounts?**
-A: No. Only one account per person is allowed.
-
-**Q: Can I share my QR code with a family member to earn points on their purchases?**
-A: No. Your QR code is personal: only your own purchases should be associated with your account.
-
-**Q: Can I transfer my points to someone else?**
-A: No. Points are non-transferable.
-
-**Q: Can I get cash for my points?**
-A: No. Points have no cash value and cannot be exchanged for cash.
-
-**Q: I lost my phone: do I lose my points?**
-A: No. Your points are stored in your account on our secure servers. Download the app on a new phone, log in with your phone number and PIN, and your account is fully restored.
-
-**Q: The cashier's scanner won't read my QR code. What do I do?**
-A: Try increasing your screen brightness. Hold the phone steady and at a comfortable scanning distance. If it still won't scan, the cashier can try again from a slightly different angle.
-
-**Q: A transaction was processed but my balance didn't change. What happened?**
-A: Check your Transaction History: there may be a short delay. If the transaction doesn't appear within a few minutes, contact support with the date, time, and store location.
-
-**Q: I think someone used my account without permission. What do I do?**
-A: Change your PIN immediately (Profile → Change PIN) and contact support at support@luckystop.cliffindus.com. We'll review your account activity.
-
-**Q: How do I delete my account?**
-A: Profile → Delete My Account. Note: this permanently forfeits your points balance and transaction history. This cannot be undone.
-
-**Q: Which stores participate in the Lucky Stop Rewards program?**
-A: All participating locations are visible in the app. Look for the Lucky Stop app logo at participating stores.
-
-**Q: I have a question that's not answered here.**
-A: Contact us at support@luckystop.cliffindus.com. We typically respond within 5 to 10 business days.
-
----
-
-*Enjoy earning rewards at Lucky Stop! Every purchase brings you closer to your next reward. Thank you for being a valued member.*
+*Thank you for shopping at Lucky Stop!*
 `;
 export default customerGuide;

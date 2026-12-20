@@ -208,7 +208,7 @@ Loyalty points (also referred to as "credits") have a redemption value determine
 
 ### 5.5 Points Expiration
 
-Points do not expire so long as your account remains active. An account is considered active if at least one qualifying transaction has occurred within the preceding **24 months**. We reserve the right to introduce point expiration policies in the future, provided we give you at least **90 days' advance notice**.
+Points expire 90 days after the day you earned them. When you use points, your oldest points are used first. We send a reminder in the App 7 days before any of your points expire. For points you already had on the day expiration started, the 90 days count from that day, not from the day you earned them. Points that come back to you (for example a cancelled reward or order) keep their original date.
 
 ### 5.6 Non-Qualifying Transactions
 

@@ -1,62 +1,54 @@
-# Lucky Stop - Cashier Quick Reference
+# Lucky Stop: Employee Quick Guide
 
-> **Print this and keep it at the register.** This covers the full scan flow and common issues.
+**Print this and keep it at the register.** Updated December 20, 2026
 
----
+Ask every customer: **"Do you have the Lucky Stop app?"**
 
-## Standard Transaction - 5 Steps
+## Give points: 5 steps
 
-| Step | Action |
+1. Tap **Scan** and point at the customer's **My QR**.
+2. Tap the category: Gas, Diesel, Hot Foods, Groceries, Frozen, Fresh or Other.
+3. Type the amount, numbers only: **1 2 5 0** = $12.50. More than one kind of item? Tap **+ Add Another**.
+4. Take a photo of the **whole receipt**.
+5. Tap **Grant Points**.
+
+> **No photo, no points.** Leave out lottery, money orders and gift cards. Cigarettes and beer go under Other.
+
+## Customer wants something
+
+| They want | You do |
 |---|---|
-| **1** | Ask customer to open their Lucky Stop app and show their QR code |
-| **2** | In your app, tap **Scan Customer QR** and point your camera at their QR |
-| **3** | Enter the **purchase total** in dollars (e.g., 12.50 for $12.50) |
-| **4** | Tap **Take Receipt Photo** - photograph the receipt clearly |
-| **5** | Tap **Grant Points** - done. Customer sees credits instantly |
+| **Money off** (100 points = $1) | Scan > Other options > **Redeem Credits** > type the dollars > confirm. Take it off in the register. |
+| **A reward with a code** | Scan > check the code > **Confirm**. Hand it over free. Codes last 30 minutes. |
+| **New customer gift** | Scan > **Welcome gift** card > **Give**. One free item a day for 7 days. |
+| **Free refill** (Silver and up) | Scan > **Free Refill**. Their own cup. |
 
-> **Receipt photo is mandatory. You cannot skip it. The system blocks submission without it.**
+## Change the gas price (app 1.9.8 or newer)
 
----
+1. Only when your manager or HQ gives you the price.
+2. Home > **Change price**. Check the store.
+3. Type it, numbers only: **2 5 9** = $2.59. Tap **Next** and read it again.
+4. Enter your PIN and save. Most at once: 50 cents.
+5. **Now change the pump display and the sign.**
 
-## Redeeming a Reward
+## Hot food orders
 
-When a customer wants to use their credits for a free product:
+**Accept** > pick the minutes > cook > **Mark Ready** > take the money > **Complete**. Accept fast: an order cancels after 20 minutes. "Paid with points" means do not charge. Out of something? Tap **Ran out**.
 
-1. Customer shows you a **redemption code** on their app screen
-2. In your app, tap **Redeem Code** and enter the code shown
-3. Confirm the item matches what the code says
-4. Hand over the item - no charge
+## Quick fixes
 
-> Redemption codes **expire in 15 minutes**. If it's expired, the customer needs to generate a new one.
-
----
-
-## Common Issues
-
-| Problem | Fix |
+| Problem | Do this |
 |---|---|
-| QR code won't scan | Ask the customer to increase screen brightness, or tap **Enter Code Manually** and type the 6-digit code shown below their QR |
-| App says "Customer not found" | The QR may be outdated - ask the customer to refresh their home screen and show it again |
-| Receipt photo rejected | Make sure the full receipt is in frame, well-lit, and not blurry. Retake and resubmit |
-| "Invalid redemption code" | Code may be expired (15-min limit). Ask customer to open catalog and generate a new code |
-| App is slow or won't load | Check your internet connection. If the issue continues, write down the transaction and notify your manager |
+| Code will not scan | Customer turns up the screen brightness and opens **My QR** again |
+| Forgot to show the QR | They tap **Scan a receipt** in their app within 2 days |
+| "Held for review" | Normal. A manager checks it, then the points show |
+| Customer left a receipt | Menu > **Recent sales** > **Add a receipt**, within 60 minutes |
+| Sale over $500 | Call your manager |
+| Wrong amount or wrong person | Tell your manager right away |
+| Forgot your PIN | Sign-in screen > **Forgot PIN?** |
 
----
+## Never
 
-## What You Must Never Do
+Share your PIN. Give yourself points. Type a different amount than the receipt. Use an old receipt.
 
-- Do **not** grant points without a receipt photo
-- Do **not** share your login with other employees - everyone has their own account
-- Do **not** enter an amount different from the actual purchase total
-- Do **not** process a loyalty scan on a transaction where no real purchase was made
-
-> These actions are logged and auditable. Violations result in account suspension.
-
----
-
-## Need Help?
-
-**Talk to your Store Manager first.**
-
-If the issue is a platform outage or app error that your manager cannot resolve:  
-Email **sksajidali1279@gmail.com** with your store name and a description of the issue.
+**Need help?** Your manager first. App problems: support@luckystop.cliffindus.com. The full manual is in the app: menu > **Help & Guide**.

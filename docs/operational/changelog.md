@@ -1,4 +1,4 @@
-# Lucky Stop - Platform Changelog
+# Lucky Stop: Platform Changelog
 
 All notable changes to the Lucky Stop Loyalty Platform are documented here.  
 Format: `[Version] - Release Date` followed by what changed and who it affects.
@@ -7,7 +7,128 @@ Audience indicators: **Customer** · **Employee** · **Manager** · **Admin** ·
 
 ---
 
-## [Unreleased] - October 8, 2026
+## [App 1.9.8] - December 20, 2026
+
+### Added
+- **Employee, Manager** - Change a store's gas and diesel price in the app. Employees enter their PIN, type the price twice when the phone is not at the store, and can change it by at most 50 cents at once; the managers are told. Both rules are HQ settings.
+- **Customer** - Cuatro asks now and then to turn on notifications or location, after points land. "Not now" is respected.
+- **All** - Manuals rewritten from the app and website as they are today: employee manual and one-page quick guide, store manager manual, customer guide, HQ manual, store owner overview and the new store checklist.
+
+### Changed
+- **Customer** - Gas price messages: at most two a day for each customer, however often prices change (Settings > Staff).
+- **Admin** - Words about sales only HQ can approve follow the setting instead of naming $800. The links in a document's table of contents work.
+
+### Fixed
+- **Customer** - Cuatro's pictures are no longer cut off at the edge.
+
+---
+
+## [App 1.9.7] - December 14, 2026 (not sent to the stores: released inside 1.9.8)
+
+### Added
+- **Customer** - "What's new" after an update, and a What's new page in the menu with what is coming. HQ writes the notes in Settings > App.
+- **Customer** - A New Year look and a New Year's Cuatro.
+
+---
+
+## [App 1.9.6] - December 8, 2026
+
+### Added
+- **Admin** - "Receipts for HQ to check" on Transactions: receipt photos the reader was not sure about, and later prepaid gas receipts.
+- **Customer** - Scan a receipt says what earned nothing and why, and when a receipt went to our team.
+
+### Changed
+- **Admin, Manager** - A reason is required to reject a receipt a customer scanned. The customer reads it.
+- **Employee, Manager, Admin** - Hot food at #9: menus by time (Breakfast, Lunch & dinner) with the full menu.
+
+---
+
+## [App 1.9.3 to 1.9.5] - November 29, 2026
+
+### Added
+- **Customer** - Rewards: search, type filters and points ranges, with the fewest points first.
+- **Admin** - Rewards catalog: product types, filters, and deleting a reward for good. Flash deal presets.
+
+### Changed
+- **Admin, Manager** - Money is typed like on a register (2 5 9 is $2.59), and credits are typed in points.
+- **Admin, Server** - Security: stronger PIN hashing, limits on request sizes, and patched packages.
+
+---
+
+## [App 1.9.2] - November 27, 2026
+
+### Changed
+- **Admin** - The menu is grouped by what each page is for. Cuatro has his own page, Engagement has tabs, and hot food rules and deal limits moved to their own pages.
+- **Customer** - Cuatro: new gestures, "I missed you", more offers.
+
+---
+
+## [App 1.9.0 and 1.9.1] - November 20 to 23, 2026
+
+### Added
+- **Customer** - "Coming soon" cards with a live countdown and Remind me.
+- **Employee, Manager, Admin** - Label designs made by HQ, text size for each item, and deal stickers with pictures and a last day.
+- **Admin** - Stores page rework: a short list, Needs attention, a side panel, and the Gas prices board with price groups.
+
+### Changed
+- **App** - Moved to Expo 58 (React Native 0.88).
+
+---
+
+## [App 1.8.4 to 1.8.7] - November 9 to 18, 2026
+
+### Added
+- **Customer, Employee** - Hot food: menus by time, ordering ahead, sizes and add-ons, "Ran out", a kitchen screen, order numbers for the day and "I'm here".
+- **Employee, Manager** - Price Check: the price at your store and what the register rings.
+- **Manager** - One store button with badges instead of a row of stores.
+- **Admin, Manager** - Items page: every product in the stores' PDI lists, price checks, margins and deal ideas. Label prices follow the register with every PDI upload.
+- **Admin** - Offers autopilot, deal price check against each store's register, and Cuatro's own lines.
+
+### Changed
+- **Admin** - A promotion for every category does not count on gas and diesel unless it is ticked.
+- **All** - Wrong PINs: no waiting time, use Forgot PIN instead.
+
+---
+
+## [App 1.8.0 to 1.8.3] - October 27 to November 8, 2026
+
+### Added
+- **Customer** - Cuatro on screen: the animated guide.
+- **Admin, Manager** - Invoices to PDI: photos of a vendor invoice become the file PDI imports.
+- **Customer, Admin** - HQ announcements on Home, in English and Spanish.
+
+### Changed
+- **Customer** - Points expire 90 days after they are earned, from October 31, 2026. The oldest are used first, with a reminder 7 days before.
+- **Admin** - Nobody can approve a sale they rang up themselves.
+- **Admin** - Banners are no longer used.
+
+---
+
+## [App 1.4.0 to 1.7.0] - October 22 to 25, 2026
+
+### Added
+- **Customer** - Visit streaks, badges, gas price alerts, the challenge of the week, flash deals, the daily prize game, birthday gift, tier celebration and welcome series. HQ switches each one.
+- **Employee, Manager** - Private chat messages, photos and PDFs.
+- **Admin** - Seasonal looks for the app (Halloween, Thanksgiving, Christmas, Game day).
+
+---
+
+## [App 1.3.5 to 1.3.10] - October 14 to 21, 2026
+
+### Added
+- **Admin** - Grant & Redeem: HQ enters a sale from an employee's photos, for the employee who served.
+- **Admin** - Settings page: limits and switches HQ changes without a new app version, with Find a setting and a history.
+- **Employee** - Recent sales, and adding a receipt the customer left behind.
+- **Customer, Admin** - Missing person posters from official sources, and customer requests with the police case number.
+- **Admin** - Win-back gifts, hot food deals by day of the week, store menus in one grid, and the joining bonus store by store.
+
+### Changed
+- **Customer, Employee** - A sale with no receipt photo is cancelled after 30 minutes. A ready hot food order nobody picks up is closed after 2 hours.
+- **All** - Store chat is kept 3 months, then deleted.
+
+---
+
+## [October update] - October 8, 2026
 
 Analytics and Inventory Intelligence with the newer data, and the legal and business documents brought up to date. Server and admin only; they go live when deployed (no database migration).
 
@@ -61,7 +182,7 @@ Analytics and Inventory Intelligence with the newer data, and the legal and busi
 
 ---
 
-## [Unreleased] - September 18, 2026
+## [September update] - September 18, 2026
 
 Labeling rework plus a Spanish and usability pass across the three mobile roles. Needs a new mobile build to reach phones. The admin and server fixes go live when they are deployed.
 
@@ -96,7 +217,7 @@ Labeling rework plus a Spanish and usability pass across the three mobile roles.
 - **Admin** - Dashboard counts and chart axes show thousands separators, an offer of 1.5% shows as 1.5% instead of 2%, and "Ends" turns red only in the last two days. The stat cards and store rows can be reached and opened with the keyboard.
 - **Admin** - Transactions opens on "Needs review": flagged sales first, then sales still waiting for a receipt, the same set the sidebar badge counts. Approve and Reject ask first with the customer, amount, reasons and what will happen, stay locked while sending, and show the server's own reason if a decision is refused. Times and default dates use the stores' Central time wherever the admin is opened. A rejected or pending sale no longer shows its cashback in green, the copy-ID control works from the keyboard, every control has a name, colours pass contrast, and the header and filters wrap on narrow windows.
 - **Admin, Server** - Transactions: find and decide faster. A Search box finds a sale by the customer's or employee's name or phone, or the transaction's own ID ("a customer says they got no points" no longer means paging through 25 rows at a time); "More filters" adds an amount range and an "Include test data" checkbox (test sales are left out by default now, like Analytics and billing already do, with a small TEST tag on any shown on purpose). Every filter lives in the address bar, so a view (a store's flagged sales this week, one customer's history) can be bookmarked or sent to someone else. A Details button, or pressing Enter on a highlighted row, opens a side panel with the receipt photo, that customer's last sales and that cashier's recent grants, without leaving the page; J and K move the highlight, A approves and R rejects the sale that is open or highlighted (typing in any box is unaffected). Reject now offers an optional reason, kept in the activity log and told to the customer. The CSV export gained the transaction's own ID, the employee's phone, gallons for a fuel sale, the fraud flags in words, the receipt link, a test-data column, and a note if a filter matched more than it could export.
-- **Admin, Server** - Transactions: undo and watch. A Dev Admin or Super Admin can void an approved sale from its details panel, with a required reason: the points are taken back from the customer's balance right away (their balance can go negative if they already spent some of it) and they are told. A pending sale with no receipt uploaded within 24 hours is now automatically rejected instead of sitting in the queue forever, and that store's managers are told once, not once per lapsed sale. The daily "what is waiting" email to HQ now calls out flagged sales that have been waiting over a day by name, not just the total count. A Gold, Diamond or Platinum customer's per-gallon gas bonus is now included in the Cashback column, the summary bar, and — the one that matters most — the platform fee, which used to be calculated on the base cashback alone and missed the bonus portion entirely (no real customer had reached Gold yet, so nothing was actually under-billed).
+- **Admin, Server** - Transactions: undo and watch. A Dev Admin or Super Admin can void an approved sale from its details panel, with a required reason: the points are taken back from the customer's balance right away (their balance can go negative if they already spent some of it) and they are told. A pending sale with no receipt uploaded within 24 hours is now automatically rejected instead of sitting in the queue forever, and that store's managers are told once, not once per lapsed sale. The daily "what is waiting" email to HQ now calls out flagged sales that have been waiting over a day by name, not just the total count. A Gold, Diamond or Platinum customer's per-gallon gas bonus is now included in the Cashback column, the summary bar, and: the one that matters most: the platform fee, which used to be calculated on the base cashback alone and missed the bonus portion entirely (no real customer had reached Gold yet, so nothing was actually under-billed).
 - **Admin, Server** - Analytics: compare and explain. Every summary card now says how the period compares with the one before it of the same length ("+12% vs previous period"), and the daily charts draw the previous period as a dashed line alongside this one (Custom range shows neither, since there is no fixed previous period to compare against). Clicking a store's bar in "Transactions by Store" or "Purchase Volume by Store" narrows the whole page to that store, with a chip to clear it. Two new charts, Busiest Hours and Busiest Days of the Week, and a Cashback Share of Sales trend line. A dashed marker on the Daily Transactions and Daily Revenue charts shows where a promotion started, so a bump can be explained instead of guessed at. A CSV export downloads the same filtered data (daily rows plus a per-store summary).
 - **Server** - Analytics answers stay fast under repeat views: the same range and store, asked again within about 30 seconds (a page refresh, two admins looking at the same thing, a chart re-rendering), reuses the last computed answer instead of re-scanning every sale again. A new weekly email to HQ, every Monday morning, sums up the past 7 days against the 7 days before: transactions, purchase volume, cashback awarded, platform fee and the week's busiest store, alongside the existing daily "what is waiting" email.
 - **Admin** - The Dashboard's inline Approve and Reject stay locked while sending, show the server's reason, and Approve is disabled until the receipt is uploaded.

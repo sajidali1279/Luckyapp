@@ -40,7 +40,7 @@ You get a live dashboard, real-time analytics, and tools to run promotions - all
 **For your store:**
 
 - Your cashiers use the same app - no separate device or POS integration needed
-- You manage offers, banners, and promotions from the web admin portal
+- You post deals from your phone, and Lucky Stop HQ runs the cashback promotions
 - You see real-time transaction data, customer visit counts, and sales trends
 
 ---
@@ -50,7 +50,9 @@ You get a live dashboard, real-time analytics, and tools to run promotions - all
 | Feature | Detail |
 |---|---|
 | **Tiered cashback rewards** | Bronze through Platinum, credited instantly on every qualifying purchase - the more they spend, the higher their rate climbs |
-| **Free product catalog** | Redeem credits for specific products in your store |
+| **Free product catalog** | Redeem points for specific products in your store, or for money off the bill |
+| **Forgot to scan?** | A photo of the receipt in the app earns the points later |
+| **Welcome gift** | One free item a day for the first 7 days brings new customers back every day |
 | **Personalized offers** | Store-specific bonus rate promotions pushed to their phone |
 | **Hot Food ordering** | Customers browse your hot food menu and order ahead from their phone, with a push notification when it's ready for pickup |
 | **Careers** | Customers can browse and apply to open positions at your store right from the app |
@@ -67,20 +69,21 @@ A full management dashboard accessible from any browser:
 
 - **Live transaction feed** - see every loyalty scan in real time
 - **Customer analytics** - visit frequency, top spenders, new vs. returning
-- **Offer management** - create time-limited bonus rate promotions (e.g., "Double cashback on hot foods this weekend")
-- **Banner management** - upload promotional images shown to customers at your store
-- **Staff management** - add employees, reset access, monitor activity
+- **Deals and promotions** - post a deal like "2 for $5" in a minute, and ask HQ for a cashback promotion with an estimate of what it costs
+- **Staff** - HQ sets up the accounts; you see who worked where and how customers rate them
 - **Procurement** - digital order lists with barcode-matched printouts, plus a unified Requests hub for employee stock requests, store alerts, and customer product requests
 - **Barcode catalog** - a chain-wide product lookup that builds itself as your staff scan items while ordering
 - **Shelf/price labels** - scan a barcode and print a ready-to-shelve price tag in seconds, with seasonal and deal templates sized for standard label sheets
 - **Employee scheduling** - shift templates, roster management, request approvals
 - **Inventory analytics** - track what's selling and flag items to reorder
+- **Invoices to PDI** - photos of a vendor invoice become a file your back office can import
 - **Dispute resolution** - customers can flag a specific transaction or report missing points directly in-app; you review and resolve with the receipt already attached
 - **Audit log** - full record of every staff action for accountability
 
 ### Mobile App (Manager)
-Everything above, accessible from your phone.
+The daily work, on your phone.
 
+- Change the gas price in seconds; your staff and customers are told
 - Approve employee shift requests on the go
 - Review and respond to stock requests and store alerts from staff
 - Review and resolve customer disputes - missing or incorrect points reports
