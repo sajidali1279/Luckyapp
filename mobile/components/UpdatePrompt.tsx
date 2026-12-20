@@ -13,7 +13,7 @@ import { introSettled } from './seasonal/introState';
 import { useGuideCover } from './cuatro/guideCover';
 import { haptic } from '../utils/haptics';
 
-const CHECK_EVERY_MS = 60 * 60_000;   // coming back to the front asks again at most once an hour
+const CHECK_EVERY_MS = 10 * 60_000;   // coming back to the front asks again at most every 10 minutes (was an hour: an app left open missed a new release)
 
 type Shown = Exclude<UpdateState, { kind: 'none' }>;
 
