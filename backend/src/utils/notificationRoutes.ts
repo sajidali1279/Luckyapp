@@ -61,6 +61,9 @@ export function disputeSubmittedUrlEmployee(): string {
 }
 
 // ─── Mobile: Store Manager ─────────────────────────────────────────────────
+export function managerHomeUrl(): string {
+  return '/(manager)/home';
+}
 export function stockRequestUrlManager(requestId: string): string {
   return `/(manager)/requests?tab=stock&highlightId=${requestId}`;
 }

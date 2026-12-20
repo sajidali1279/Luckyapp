@@ -69,6 +69,9 @@ export const RULES = {
   staffEarlyMinutes: { group: 'staff', section: 'Check-in', label: 'A shift counts from this many minutes before it starts', unit: 'minutes', def: 30, min: 0, max: 120, int: true, help: 'For check-ins and who hears about hot food orders.' },
   staffAtStoreFeet: { group: 'staff', section: 'Check-in', label: 'A phone counts as "at the store" within', unit: 'feet', def: 800, min: 200, max: 3000, int: true, help: 'Read by the app from version 1.3.4.' },
   priceStaleDays: { group: 'staff', section: 'Gas prices', label: 'Remind the managers when a gas or diesel price is older than', unit: 'days', def: 2, min: 1, max: 14, int: true, help: 'Sent at 9 AM. The Stores page marks the price as out of date after the same time (it was 3 days there, 2 for the reminder).' },
+  // 2026-12-20, the owner: prices can change as often as needed, but customers are told at most twice a day (utils/gasNotices.ts)
+  gasNoticesPerDay: { group: 'staff', section: 'Gas prices', label: 'Gas price messages one customer can get in a day', unit: 'messages', def: 2, min: 0, max: 10, int: true, help: 'Change prices as often as you need: after this many, the last message is updated quietly. Stores changed within half an hour count as one message. 0: none. Staff with 3 or more stores get at most this many pushes; staff with one or two stores always hear, to change the pump display. Offers and price alerts customers set are separate.' },
+  gasEmployeeMaxChange: { group: 'staff', section: 'Gas prices', label: 'Largest gas or diesel price change an employee can make at once', unit: '$', def: 0.5, min: 0.05, max: 5, int: false, help: 'A bigger change needs a manager or HQ. It catches a typing mistake, which would also make cashback wrong.' },
 } satisfies Record<string, RuleMeta>;
 export type RuleKey = keyof typeof RULES;
 
@@ -83,6 +86,8 @@ export const FEATURES = {
   // 2026-10-27: off until the reading has been checked on real invoices and the owner has seen what it costs
   // 2026-11-15: a receipt the cashier already gave points for cannot earn again in the app (a friend or spouse scanning it)
   registerReceiptReading: { label: 'Read cashier receipts in the background', help: 'The cashier\'s receipt photo is read a minute after the sale for its transaction number, so nobody can scan that receipt in the app for points again. The cashier is never slowed down. Off: photos are not read (customer scans still check the amount and time of register sales).' },
+  // 2026-12-20, the owner: an employee of the store may change its price, with their PIN, also when the phone's location is not found
+  employeeGasPrices: { label: 'Employees can change gas prices', help: 'An employee can change the gas and diesel price of a store they are assigned to, in the app, with their PIN. If the phone is not at the store or its location is not found, they type the price twice. The managers are told each time. Off: only managers and HQ.' },
   pdiInvoices: { label: 'Invoices to PDI', help: 'Photos of a vendor invoice read into the file PDI imports (the Invoices to PDI page). Off: the page reads nothing; invoices already done can still be opened and downloaded.', def: false },
 } as const;
 export type FeatureKey = keyof typeof FEATURES;

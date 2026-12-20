@@ -505,7 +505,7 @@ router.put('/stores/gas-groups', authenticate, requireRole(Role.SUPER_ADMIN), pu
 // and always 401 with "No token provided" before ever reaching getMyMappings.
 router.get('/stores/my-keyword-mappings', getMyMappings);                                                    // Printer agent (API key auth, no JWT)
 router.get('/stores/:storeId', authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, getStoreById); // Manager+: own store info
-router.patch('/stores/:storeId/gas-prices', authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, updateGasPrices); // Manager+ per store
+router.patch('/stores/:storeId/gas-prices', authenticate, requireRole(Role.EMPLOYEE), requireStoreAccess, updateGasPrices); // Anyone at the store; an employee needs their PIN (employeeMayChange)
 router.patch('/stores/:storeId/order-instructions', authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, updateOrderInstructions); // Manager+ per store, standing note
 router.get('/stores/:storeId/label-printer', authenticate, requireRole(Role.EMPLOYEE), requireStoreAccess, getLabelPrinter);        // Anyone at the store: the printer fine-tune the app applies
 router.put('/stores/:storeId/label-printer', authenticate, requireRole(Role.SUPER_ADMIN), updateLabelPrinter);                     // HQ only sets it (admin Stores page)

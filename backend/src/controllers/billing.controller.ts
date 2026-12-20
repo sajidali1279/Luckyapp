@@ -8,8 +8,8 @@ import { hasMinRole } from '../middleware/auth';
 import { DEFAULT_DEV_CUT_RATE, DEFAULT_TIER_RATES, MAX_STORE_FEE_RATE } from '../config/constants';
 import { TIER_THRESHOLDS, gasBonusPerGallon } from '../utils/tier';
 import { TIER_ORDER as RATE_TIER_ORDER, RateState, TierChange, CategoryChange, applyChanges, refusalFor, tierName, categoryName, pct } from '../utils/rateRules';
-import { sendPushToUser, sendPushToStoreEmployees, saveNotificationMany } from '../utils/push';
-import { gasPriceUrlEmployee, gasPriceUrlCustomer, adminDisputeUrl, adminAlertUrl, adminProductRequestUrl, adminStockRequestUrl } from '../utils/notificationRoutes';
+import { sendPushToUser, sendPushToStoreManagers } from '../utils/push';
+import { managerHomeUrl, adminDisputeUrl, adminAlertUrl, adminProductRequestUrl, adminStockRequestUrl } from '../utils/notificationRoutes';
 import { sendBillingInvoiceEmail } from '../utils/email';
 import { computeTodayHoursLabel } from '../utils/storeHours';
 import { STORE_TIMEZONE, storeMonthStart, storePrevMonthStart, storeDateKey, addStoreDays, startOfStoreDate, endOfStoreDate, isRealDateKey, storeDateText, storeHour, storeWeekday } from '../utils/storeTime';
@@ -20,12 +20,14 @@ import { refuse } from '../utils/refusal';
 import { isRealPeriod, isFinishedPeriod, lastFinishedPeriod, periodBounds, periodFirstDay, periodLastDay, periodLabel, periodsSince, storePeriodOf } from '../utils/billingPeriods';
 import { excludeDeletedCustomers } from '../utils/accountDeletion';
 import { GAS_PRICE_MIN, GAS_PRICE_MAX, storePhone, inUnitedStates, COORDINATES_MESSAGE, COORDINATE_PAIR_MESSAGE } from '../utils/storeRules';
-import { resolveAudience } from '../utils/audience';
 import { cachedAnalytics, bucketTime } from '../utils/analyticsCache';
 import { withSharedReads } from './adminNotificationReads.controller';
-import { rule } from '../utils/appSettings';
+import { rule, feature } from '../utils/appSettings';
 import { addLot } from '../utils/pointLots';
 import { checkGasAlerts } from '../utils/engagement-cron';
+import { tellGasPriceChanged } from '../utils/gasNotices';
+import { claimPinTry, clearFailures } from './auth.controller';
+import bcrypt from 'bcryptjs';
 
 // STORE_MANAGER+, single store info (for scheduling page)
 /** PUMP_OUT_OF_ORDER as "Pump out of order" (a store alert with no note showed the code) */
@@ -2403,10 +2405,43 @@ const gasPrice = (what: string) =>
 const gasPriceSchema = z.object({
   gasPricePerGallon:    gasPrice('gas').optional(),
   dieselPricePerGallon: gasPrice('diesel').optional(),
+  // From an employee's phone (2026-12-20): their PIN, where the phone was, and the price typed a second time when it was not at the store
+  pin: z.string().optional(),
+  where: z.enum(['AT_STORE', 'AWAY', 'UNKNOWN']).optional(),
+  distanceFeet: z.number().int().min(0).max(100_000_000).optional(),
+  again: z.object({ gasPricePerGallon: z.number().optional(), dieselPricePerGallon: z.number().optional() }).optional(),
 });
 
+const cents = (v: number | undefined | null) => (v == null ? null : Math.round(v * 100));
+
+/** What an employee's price change needs on top of a manager's. Returns the words for where the phone was, or null when it was refused. */
+async function employeeMayChange(req: AuthRequest, res: Response, body: z.infer<typeof gasPriceSchema>, changes: { what: string; from: number | null; to: number; again: number | undefined }[]): Promise<string | null> {
+  const no = (status: number, code: string, error: string) => { res.status(status).json({ success: false, code, error }); return null; };
+  if (!feature('employeeGasPrices')) return no(403, 'OFF', 'Only a manager or HQ can change gas prices.');
+  const most = rule('gasEmployeeMaxChange');
+  for (const c of changes) {
+    if (c.from != null && c.from > 0 && cents(Math.abs(c.to - c.from))! > cents(most)!) {
+      return no(400, 'TOO_BIG', `That changes the ${c.what} price from $${c.from.toFixed(2)} to $${c.to.toFixed(2)}. You can change it by up to $${most.toFixed(2)} at once. Check the number, or ask a manager.`);
+    }
+  }
+  const where = body.where ?? 'UNKNOWN';
+  if (where !== 'AT_STORE' && changes.some((c) => cents(c.again) !== cents(c.to))) {
+    return no(400, 'TYPE_AGAIN', 'Your phone was not found at the store. Type the same price twice to confirm it.');
+  }
+  if (!body.pin || !/^\d{4}$/.test(body.pin)) return no(400, 'PIN_REQUIRED', 'Enter your 4-digit PIN');
+  const me = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { phone: true, pinHash: true } });
+  if (!me) return no(404, 'NO_ACCOUNT', 'Account not found.');
+  const locked = await claimPinTry(me.phone);
+  if (locked) return no(429, 'LOCKED', locked);
+  if (!me.pinHash || !(await bcrypt.compare(body.pin, me.pinHash))) return no(403, 'WRONG_PIN', 'Incorrect PIN');   // not 401: that signs the app out
+  await clearFailures(me.phone);
+  if (where === 'AT_STORE') return 'Their phone was at the store.';
+  if (where === 'AWAY' && body.distanceFeet != null) return `Their phone was about ${body.distanceFeet >= 5280 ? `${(body.distanceFeet / 5280).toFixed(1)} miles` : `${body.distanceFeet} feet`} from the store.`;
+  return "Their phone's location was not found.";
+}
+
 /**
- * PATCH /stores/:storeId/gas-prices, SuperAdmin or StoreManager. A price that is already the saved price changes nothing: no write, no message to the
+ * PATCH /stores/:storeId/gas-prices, SuperAdmin, StoreManager, or an employee of the store (employeeMayChange). A price that is already the saved price changes nothing: no write, no message to the
  * store's staff, no line in customers' inboxes (a double click, or saving the form without touching a box, used to send them all again). Each real change
  * is an Activity Log entry with the old and new price.
  */
@@ -2449,6 +2484,17 @@ export async function updateGasPrices(req: AuthRequest, res: Response) {
     return;
   }
 
+  const byEmployee = req.user!.role === Role.EMPLOYEE;
+  let phoneWas = '';
+  if (byEmployee) {
+    const said = await employeeMayChange(req, res, parsed.data, [
+      ...('gasPricePerGallon' in updateData ? [{ what: 'gas', from: before.gasPricePerGallon, to: gasPricePerGallon!, again: parsed.data.again?.gasPricePerGallon }] : []),
+      ...('dieselPricePerGallon' in updateData ? [{ what: 'diesel', from: before.dieselPricePerGallon, to: dieselPricePerGallon!, again: parsed.data.again?.dieselPricePerGallon }] : []),
+    ]);
+    if (said === null) return;
+    phoneWas = said;
+  }
+
   // Written only if the price is still what was just read: two identical requests at once (a double click, two managers) cannot both count as the
   // change, so staff are told once and the log has one entry
   const claimed = await prisma.store.updateMany({
@@ -2474,7 +2520,7 @@ export async function updateGasPrices(req: AuthRequest, res: Response) {
   audit({
     actorId: req.user!.id, actorName: req.user!.name, actorRole: req.user!.role,
     action: 'GAS_PRICE_UPDATE', entity: 'store', entityId: storeId,
-    details: { summary: `${store.name}: ${log.join('; ')}`, before: { gas: before.gasPricePerGallon, diesel: before.dieselPricePerGallon }, after: { gas: store.gasPricePerGallon, diesel: store.dieselPricePerGallon } },
+    details: { summary: `${store.name}: ${log.join('; ')}${byEmployee ? ` (by an employee. ${phoneWas})` : ''}`, before: { gas: before.gasPricePerGallon, diesel: before.dieselPricePerGallon }, after: { gas: store.gasPricePerGallon, diesel: store.dieselPricePerGallon } },
     storeId, storeName: store.name,
   });
 
@@ -2485,27 +2531,10 @@ export async function updateGasPrices(req: AuthRequest, res: Response) {
   const fell = (now: number | null, was: number | null) => now != null && was != null && now < was ? now : null;
   checkGasAlerts(storeId, { GAS: 'gasPricePerGallon' in updateData ? fell(store.gasPricePerGallon, before.gasPricePerGallon) : null, DIESEL: 'dieselPricePerGallon' in updateData ? fell(store.dieselPricePerGallon, before.dieselPricePerGallon) : null }).catch((e) => console.error('[gas-alerts]', e?.message ?? e));
 
-  // Push + in-app → employees only (they update pump displays; managers don't need push)
-  sendPushToStoreEmployees(
-    storeId,
-    `⛽ Gas prices updated: ${store.name}`,
-    `${priceText}. Update the pump display now.`,
-    'GAS_PRICE_UPDATE',
-    gasPriceUrlEmployee(),
-  );
-
-  // In-app only (no push, it is a routine change) → the customers of THIS store, meaning an approved purchase there in the last six months, and one
-  // line per store: the new price replaces the store's unread old line instead of stacking up (before, every save at any store added a line for every
-  // customer: 360 lines, 333 of them unread, for 13 customers in a month)
-  resolveAudience('STORE_CUSTOMERS', storeId)
-    .then(async (members) => {
-      if (members.length === 0) return;
-      const ids = members.map((m) => m.id);
-      const title = `⛽ New Prices at ${store.name}`;
-      await prisma.userNotification.deleteMany({ where: { userId: { in: ids }, type: 'GAS_PRICE_UPDATE', title, isRead: false } });
-      await saveNotificationMany(ids, title, priceText, 'GAS_PRICE_UPDATE', gasPriceUrlCustomer());
-    })
-    .catch(() => { /* non-critical */ });
+  // The store's employees (to change the pump display) and its customers, at most a few times a day each (utils/gasNotices.ts)
+  tellGasPriceChanged(store, priceText, req.user!.id).catch((e) => console.error('[gas-notices]', e?.message ?? e));
+  // An employee changed it: the store's managers hear who, what and where the phone was
+  if (byEmployee) sendPushToStoreManagers(storeId, `⛽ ${req.user!.name || 'An employee'} changed a price`, `${store.name}: ${log.join('; ')}. ${phoneWas}`, 'GAS_PRICE_UPDATE', managerHomeUrl());
 
   res.json({ success: true, data: store, changed: true });
 }

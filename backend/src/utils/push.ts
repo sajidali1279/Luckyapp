@@ -23,9 +23,9 @@ export async function sendPushToStoreStaff(storeId: string, title: string, body:
   return sendPushToStoreByRole(storeId, title, body, type, actionUrl);
 }
 
-/** Send push + in-app notification to employees only (excludes store managers). */
-export async function sendPushToStoreEmployees(storeId: string, title: string, body: string, type = 'GENERAL', actionUrl?: string): Promise<void> {
-  return sendPushToStoreByRole(storeId, title, body, type, actionUrl, Role.EMPLOYEE);
+/** Send push + in-app notification to employees only (excludes store managers, and anyone in `except`). */
+export async function sendPushToStoreEmployees(storeId: string, title: string, body: string, type = 'GENERAL', actionUrl?: string, except: string[] = []): Promise<void> {
+  return sendPushToStoreByRole(storeId, title, body, type, actionUrl, Role.EMPLOYEE, except);
 }
 
 /** Send push + in-app notification to store managers only (excludes employees). */
@@ -33,10 +33,10 @@ export async function sendPushToStoreManagers(storeId: string, title: string, bo
   return sendPushToStoreByRole(storeId, title, body, type, actionUrl, Role.STORE_MANAGER);
 }
 
-async function sendPushToStoreByRole(storeId: string, title: string, body: string, type: string, actionUrl?: string, role?: Role): Promise<void> {
+async function sendPushToStoreByRole(storeId: string, title: string, body: string, type: string, actionUrl?: string, role?: Role, except: string[] = []): Promise<void> {
   try {
     const storeRoles = await prisma.userStoreRole.findMany({
-      where: { storeId, ...(role ? { role } : {}), user: { isActive: true } },   // a deactivated person is not told about the store any more
+      where: { storeId, ...(role ? { role } : {}), ...(except.length ? { userId: { notIn: except } } : {}), user: { isActive: true } },   // a deactivated person is not told about the store any more
       include: { user: { include: { pushTokens: { select: { token: true } } } } },
     });
     if (storeRoles.length === 0) return;
