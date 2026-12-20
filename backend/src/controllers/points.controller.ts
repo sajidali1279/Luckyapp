@@ -208,7 +208,7 @@ export async function initiateGrant(req: AuthRequest, res: Response) {
 
   // Soft flags, create as FLAGGED, hold points for manager review
   const fraudFlags: string[] = [...rateCappedFlags];
-  // The amounts and counts are HQ's (Settings > Sales review); the defaults are $500, $800, 4 a day and 15 an hour
+  // The amounts and counts are HQ's (Settings > Sales review); the defaults are in utils/appSettings.ts
   if (purchaseAmount > rule('reviewHighAmount') && !isGasCategory) fraudFlags.push('HIGH_AMOUNT');
   if (purchaseAmount > rule('reviewLargePurchase'))                fraudFlags.push('LARGE_PURCHASE');
   if (customerTodayCount >= rule('reviewCustomerSalesPerDay'))     fraudFlags.push('CUSTOMER_VELOCITY');
@@ -703,7 +703,7 @@ export async function reviewFlaggedTransaction(req: AuthRequest, res: Response) 
   let flags: string[] = [];
   try { flags = transaction.fraudFlags ? JSON.parse(transaction.fraudFlags) : []; } catch { /* unreadable flag text: treat as no flags */ }
   if (action === 'APPROVE' && flags.includes('LARGE_PURCHASE') && !hasMinRole(req.user!.role, Role.SUPER_ADMIN)) {
-    res.status(403).json({ success: false, error: 'Transactions over $800 require Super Admin approval.' });
+    res.status(403).json({ success: false, error: `Only HQ can approve a sale over $${rule('reviewLargePurchase')}.` });
     return;
   }
 

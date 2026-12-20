@@ -331,7 +331,7 @@ function ReviewFeed() {
     mutationFn: ({ id, kind, flagged: isFlagged, reason }: Decision): Promise<AxiosResponse> =>
       isFlagged ? pointsApi.reviewFlagged(id, kind, reason) : pointsApi.reject(id, reason),
     onSuccess: (_r, d) => toast.success(d.kind === 'APPROVE' ? 'Approved. Points credited.' : 'Rejected.'),
-    // The server says why (over $800, no receipt yet, already handled by someone else); the lists reload either way.
+    // The server says why (only HQ can approve it, no receipt yet, already handled by someone else); the lists reload either way.
     onError: (e) => toast.error(serverMessage(e, 'That did not go through. Try again.')),
     onSettled: done,
   });

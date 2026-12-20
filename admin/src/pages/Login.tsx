@@ -208,11 +208,11 @@ export default function Login() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: 15, margin: 0, lineHeight: 1.65 }}>
-                PINs can only be reset by an administrator.
+                Set a new PIN yourself in the Lucky Stop app. It works here too.
               </p>
               <ul style={{ color: 'rgba(255,255,255,0.45)', fontSize: 15, margin: 0, paddingLeft: 18, lineHeight: 1.65 }}>
-                <li><span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>Employees and managers:</span> ask your store manager or a Super Admin to reset your PIN from the Staff page.</li>
-                <li style={{ marginTop: 8 }}><span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>Super Admins:</span> contact your Lucky Stop developer to reset your PIN.</li>
+                <li><span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>In the app:</span> tap Forgot PIN? on the sign-in screen. You get a code by text message and choose a new PIN.</li>
+                <li style={{ marginTop: 8 }}><span style={{ color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>No phone at hand:</span> HQ can reset your PIN from the Staff page.</li>
               </ul>
               <button
                 type="button"

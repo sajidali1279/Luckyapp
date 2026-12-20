@@ -93,7 +93,7 @@ export function parseFlags(raw: unknown): string[] {
 
 export const FRAUD_FLAG_LABELS: Record<string, string> = {
   HIGH_AMOUNT:       'High amount (non-gas)',
-  LARGE_PURCHASE:    'Very large purchase (>$800)',
+  LARGE_PURCHASE:    'Very large purchase (HQ approves)',
   CUSTOMER_VELOCITY: 'Customer has 4+ transactions today',
   EMPLOYEE_VELOCITY: 'Cashier granted 15+ times this hour',
   REPEAT_PAIR:       'Same cashier, same customer 2+ times today',
