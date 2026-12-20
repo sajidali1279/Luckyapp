@@ -10,6 +10,7 @@ import { useEngagementFlags } from '../../hooks/useEngagement';
 import TierUpHost from '../../components/engagement/TierUpHost';
 import CuatroGuide from '../../components/cuatro/CuatroGuide';
 import WhatsNewHost from '../../components/WhatsNewHost';
+import PermissionAskHost from '../../components/PermissionAskHost';
 import {
   HomeIcon, StarIcon, ClockIcon, MegaphoneIcon, TrophyIcon,
   BriefcaseIcon, ShoppingBagIcon, BellIcon, FlameIcon,
@@ -99,6 +100,8 @@ export default function CustomerLayout() {
     <TierUpHost />
     {/* "What's new in 1.9.7": once per version after an update (2026-12-14) */}
     <WhatsNewHost />
+    {/* Cuatro asks to turn on notifications or location, now and then, after points land (2026-12-20) */}
+    <PermissionAskHost />
     </View>
   );
 }

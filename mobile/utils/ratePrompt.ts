@@ -5,6 +5,10 @@ import * as StoreReview from 'expo-store-review';
 import { engagementApi } from '../services/api';
 import { useAuthStore } from '../store/authStore';
 
+let askedAt = 0;
+/** When the rating sheet was last shown this run (0: not): Cuatro's permission card does not follow it. */
+export const ratingAskedAt = () => askedAt;
+
 let asking = false;   // two good moments in the same second ask the server once
 
 export async function askForRatingSoon(): Promise<void> {
@@ -14,6 +18,7 @@ export async function askForRatingSoon(): Promise<void> {
     const res = await engagementApi.ratePrompt();
     if (res.data?.data?.ask !== true) return;
     if (!(await StoreReview.isAvailableAsync())) return;
+    askedAt = Date.now();
     // a moment after the celebration, so the sheet does not cover it
     setTimeout(() => { StoreReview.requestReview().catch(() => {}); }, 2200);
   } catch {
