@@ -1,5 +1,5 @@
-﻿import { useId, useRef, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+﻿import { createElement, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
@@ -85,7 +85,7 @@ const ALL_DOCS: Doc[] = [
   {
     id: 'super-admin-manual',
     title: 'Super Admin manual',
-    description: 'Full HQ portal guide: stores, staff, offers, analytics, audit logs.',
+    description: 'Full HQ guide: stores and gas prices, held sales, offers, hot food, PDI, settings.',
     icon: '👑',
     content: superAdminManualMd,
     roles: ['DEV_ADMIN', 'SUPER_ADMIN'],
@@ -94,7 +94,7 @@ const ALL_DOCS: Doc[] = [
   {
     id: 'store-manager-manual',
     title: 'Store Manager manual',
-    description: 'Order lists, employee requests, offers, schedules, and reports.',
+    description: 'Held sales, gas prices, disputes, order lists, deals, schedule, hot food and reports.',
     icon: '🏪',
     content: storeManagerManualMd,
     roles: ['DEV_ADMIN', 'SUPER_ADMIN', 'STORE_MANAGER'],
@@ -103,7 +103,7 @@ const ALL_DOCS: Doc[] = [
   {
     id: 'employee-manual',
     title: 'Employee manual',
-    description: 'Transaction flow, receipt standards, item requests, and critical rules.',
+    description: 'Everything an employee does in the app, step by step: points, rewards, hot food, gas prices.',
     icon: '👤',
     content: employeeManualMd,
     roles: ['DEV_ADMIN', 'SUPER_ADMIN', 'STORE_MANAGER'],
@@ -112,7 +112,7 @@ const ALL_DOCS: Doc[] = [
   {
     id: 'customer-guide',
     title: 'Customer guide',
-    description: 'Onboarding, QR code, tiers, catalog redemption, and FAQ.',
+    description: 'Earning and using points, scanning a receipt, tiers, hot food, and questions with answers.',
     icon: '📱',
     content: customerGuideMd,
     roles: ['DEV_ADMIN', 'SUPER_ADMIN', 'STORE_MANAGER'],
@@ -187,8 +187,8 @@ const ALL_DOCS: Doc[] = [
   // Operational
   {
     id: 'cashier-quick-reference',
-    title: 'Cashier quick reference',
-    description: 'One-page printable guide for cashiers: scan flow, redemption, common issues, and rules.',
+    title: 'Employee quick guide',
+    description: 'Short guide to print and put next to the register: points, rewards, hot food, gas prices, problems.',
     icon: '🖨️',
     content: cashierQuickRefMd,
     roles: ['DEV_ADMIN', 'SUPER_ADMIN', 'STORE_MANAGER'],
@@ -230,6 +230,33 @@ const CATEGORIES = [
   { id: 'business',    label: 'Business docs',     icon: '📊',  color: '#8a5300', bg: '#fdf6e8' },
   { id: 'operational', label: 'Operations',        icon: '⚙️',  color: '#3c6e8f', bg: '#F0FDFA' },
 ] as const;
+
+// ─── Links inside a document ──────────────────────────────────────────────────
+// A table of contents links to "#4-managing-stores". Headings had no ids, so those links did nothing. Both sides go through slug(), which
+// also forgives the old double-dash links.
+
+const slug = (text: string) => text.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const textOf = (node: ReactNode): string => {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (node && typeof node === 'object' && 'props' in node) return textOf((node.props as { children?: ReactNode }).children);
+  return '';
+};
+const heading = (tag: 'h1' | 'h2' | 'h3' | 'h4') => ({ children }: { children?: ReactNode }) =>
+  createElement(tag, { 'data-doc-anchor': slug(textOf(children)) }, children);
+
+function goToHeading(e: MouseEvent<HTMLAnchorElement>, hash: string) {
+  e.preventDefault();
+  const wanted = slug(decodeURIComponent(hash.slice(1)));
+  e.currentTarget.closest('#doc-reader-content')?.querySelector(`[data-doc-anchor="${wanted}"]`)?.scrollIntoView({ block: 'start' });
+}
+
+const DOC_PARTS: Components = {
+  h1: heading('h1'), h2: heading('h2'), h3: heading('h3'), h4: heading('h4'),
+  a: ({ href, children }) => href?.startsWith('#')
+    ? <a href={href} onClick={(e) => goToHeading(e, href)}>{children}</a>
+    : <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+};
 
 // ─── Reader modal ─────────────────────────────────────────────────────────────
 
@@ -315,8 +342,8 @@ function DocReader({ doc, onClose }: { doc: Doc; onClose: () => void }) {
 
         {/* Content */}
         <div style={rs.body}>
-          <div id="doc-reader-content" style={rs.prose}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <div id="doc-reader-content" className="doc-prose" style={rs.prose}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={DOC_PARTS}>
               {doc.content}
             </ReactMarkdown>
           </div>
