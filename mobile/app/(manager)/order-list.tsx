@@ -57,6 +57,9 @@ interface OrderListItem {
   sortOrder: number;
   addedById: string;
   addedBy: { id: string; name: string };
+  carriedOver?: boolean;          // ordered before, did not come (2026-12-20)
+  requestLine?: unknown | null;   // the ask it was accepted from (before 2026-12-20)
+  askLines?: unknown[];           // the asks on it since 2026-12-20 (repeats join one item)
 }
 
 interface OrderList {
@@ -331,6 +334,12 @@ function ItemRow({ item, onEdit, onRemove, onMarkOrdered, onMarkReceived, select
           ) : null}
           {item.source === 'EMPLOYEE_REQUEST' && (
             <View style={r.staffBadge}><Text style={r.staffBadgeText}>{t('managerOrderList.staffBadge')}</Text></View>
+          )}
+          {(item.requestLine ? 1 : 0) + (item.askLines?.length ?? 0) > 1 && (
+            <View style={r.staffBadge}><Text style={r.staffBadgeText}>{t('managerOrderList.askedTimes', { count: (item.requestLine ? 1 : 0) + (item.askLines?.length ?? 0) })}</Text></View>
+          )}
+          {item.carriedOver && (
+            <View style={r.carriedBadge}><Text style={r.carriedBadgeText}>{t('managerOrderList.didNotCome')}</Text></View>
           )}
         </View>
       </View>
@@ -1534,7 +1543,7 @@ export default function ManagerOrderListScreen() {
   });
 
   const closeListMutation = useMutation({
-    mutationFn: () => orderListApi.closeList(activeList!.id),
+    mutationFn: () => orderListApi.closeList(activeList!.id, activeList!.items.filter((i) => i.status === 'PENDING').map((i) => i.id)),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['order-list-active', selectedStoreId] });
       qc.invalidateQueries({ queryKey: ['order-list-history', selectedStoreId] });
@@ -2202,6 +2211,8 @@ const r = StyleSheet.create({
     backgroundColor: '#F0FDF4',
   },
   staffBadgeText: { fontSize: 11, fontWeight: '600', color: '#16A34A' },
+  carriedBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: '#FEF2F2' },
+  carriedBadgeText: { fontSize: 11, fontWeight: '700', color: '#DC2626' },
   right: { alignItems: 'flex-end', gap: 6 },
   actionBtn: {
     paddingHorizontal: 11, paddingVertical: 6, borderRadius: 8,

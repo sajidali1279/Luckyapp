@@ -439,7 +439,7 @@ function MyRequests({ highlightId }: { highlightId: string | null }) {
       showsVerticalScrollIndicator={false}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => { refetch(); }} tintColor={COLORS.secondary} colors={[COLORS.secondary]} />}
     >
-      <Text style={m.legend}>On order list → Ordered → Received tracks your item once a manager accepts it.</Text>
+      <Text style={m.legend}>{t('employeeStockRequest.mineLegend')}</Text>
 
       {requests.map((req, reqIndex) => {
         const isExpanded = expandedId === req.id;

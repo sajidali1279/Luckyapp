@@ -478,7 +478,8 @@ export const orderListApi = {
   // each item's barcode for the printout (2026-11-11): { [itemId]: { barcode, from } }, instead of every scanned product
   barcodes:       (listId: string) => api.get(`/order-lists/${encodeURIComponent(listId)}/barcodes`),
   openList:       (storeId: string) => api.post(`/order-lists/store/${storeId}`, {}),
-  closeList:      (listId: string, notes?: string) => api.patch(`/order-lists/${listId}/close`, { notes }),
+  // Mark ordered (2026-12-20): the items shown as to order; one a staff member added since goes on to the next list
+  closeList:      (listId: string, itemIds?: string[]) => api.patch(`/order-lists/${listId}/close`, { itemIds }),
   addItem:        (listId: string, data: { name: string; quantity?: string; category?: string; notes?: string; priority?: string }) =>
     api.post(`/order-lists/${listId}/items`, data),
   updateItem:     (itemId: string, data: { name?: string; quantity?: string | null; category?: string | null; notes?: string | null; priority?: string }) =>
