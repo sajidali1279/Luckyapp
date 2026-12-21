@@ -7,6 +7,7 @@ import prisma from '../config/prisma';
 import { audit } from './audit';
 import { emailHQ } from './adminEmail';
 import { STORE_TIMEZONE, storeDayStart } from './storeTime';
+import { dueLists, dueText } from './orderDays';
 
 const HOUR_FORMAT = new Intl.DateTimeFormat('en-US', { timeZone: STORE_TIMEZONE, hour: 'numeric', hourCycle: 'h23' });
 
@@ -105,6 +106,9 @@ export async function runMorningSummary(now: Date = new Date()): Promise<Summary
   if (shifts) lines.push(`${plural(shifts, 'schedule request is', 'schedule requests are')} waiting.`);
   if (unpaid) lines.push(`${plural(unpaid, 'bill is', 'bills are')} unpaid.`);
   if (offerRequests) lines.push(`${plural(offerRequests, 'promotion request from a manager is', 'promotion requests from managers are')} waiting (Offers).`);
+  // Stores whose order day is today, or passed without the list being marked ordered (2026-12-20)
+  const orders = await dueLists(now).then(dueText).catch(() => '');
+  if (orders) lines.push(`${orders} (Order list)`);
   // Yesterday's numbers by store and what looks off (2026-10-16)
   const y = await yesterdayReport(now).catch(() => null);
   const busy = !!y && (y.totals.sales > 0 || y.totals.hotFood > 0);

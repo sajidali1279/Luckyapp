@@ -7,6 +7,8 @@ import { productRequestUrlManager, productRequestUrlCustomer } from '../utils/no
 import { hasMinRole } from '../middleware/auth';
 import { Role, OrderItemSource } from '@prisma/client';
 import { generateListName } from './orderList.controller';
+import { openListIn } from '../utils/orderDays';
+import { TX_LIMITS } from '../utils/txLimits';
 import { rule } from '../utils/appSettings';
 import { catalogOrNull } from '../utils/itemCatalog';
 import { askedFor } from '../utils/itemInsights';
@@ -193,15 +195,12 @@ export async function respondToProductRequest(req: AuthRequest, res: Response) {
 
   // When accepted, auto-add to the store's active order list
   if (status === 'ACCEPTED') {
-    let openList = await prisma.orderList.findFirst({
-      where: { storeId: request.storeId, status: 'OPEN' },
-    });
-    if (!openList) {
-      const name = await generateListName(request.storeId);
-      openList = await prisma.orderList.create({
-        data: { storeId: request.storeId, name, openedById: req.user!.id },
-      });
-    }
+    // the store's open list, or one opened now (store locked, due on its next order day; 2026-12-20)
+    const name = await generateListName(request.storeId);
+    const openList = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${request.storeId} FOR UPDATE`;
+      return openListIn(tx, request.storeId, req.user!.id, name);
+    }, TX_LIMITS);
     const maxOrder = await prisma.orderListItem.aggregate({
       where: { listId: openList.id },
       _max: { sortOrder: true },

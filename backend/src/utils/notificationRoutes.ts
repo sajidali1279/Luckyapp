@@ -67,6 +67,9 @@ export function managerHomeUrl(): string {
 export function stockRequestUrlManager(requestId: string): string {
   return `/(manager)/requests?tab=stock&highlightId=${requestId}`;
 }
+export function orderListUrlManager(): string {
+  return '/(manager)/order-list';
+}
 export function productRequestUrlManager(requestId: string): string {
   return `/(manager)/requests?tab=products&highlightId=${requestId}`;
 }

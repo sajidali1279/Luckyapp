@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { latestCheckIns } from '../utils/staffCheckIn';
@@ -7,10 +8,13 @@ import { storeDateKey } from '../utils/storeTime';
 import { AuthRequest } from '../types';
 import { OrderItemPriority, OrderItemSource, RejectionReason, EmployeeRequestType, Role } from '@prisma/client';
 import { generateListName } from './orderList.controller';
-import { sendPushToUser } from '../utils/push';
-import { stockRequestUrlManager, stockRequestUrlEmployee } from '../utils/notificationRoutes';
+import { sendPushToUser, sendPushToStoreManagers } from '../utils/push';
+import { stockRequestUrlEmployee } from '../utils/notificationRoutes';
 import { pdiNameSuggestions, type NameSuggestion } from '../utils/pdiNames';
 import { hasMinRole } from '../middleware/auth';
+import { openListIn, planAsks } from '../utils/orderDays';
+import { orderListUrlManager } from '../utils/notificationRoutes';
+import { TX_LIMITS } from '../utils/txLimits';
 
 // ─── GET /employee-requests/suggestions ──────────────────────────────────────
 //
@@ -86,34 +90,57 @@ export async function requestStoreFor(userId: string, sent: string | undefined, 
   return { storeId: first!.storeId };
 }
 
+/**
+ * A staff request goes straight onto the store's open order list (2026-12-20, the owner: no more accepting each request; HQ orders on the
+ * store's order days). An item already waiting on the list with the same name gets this ask added to it ("asked 2 times") instead of a
+ * second line. The request is saved as it always was, its lines accepted, so the app's "My requests" shows each item on the list.
+ */
 export async function submitRequest(req: AuthRequest, res: Response) {
   const user = req.user!;
   const parsed = submitSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ success: false, error: parsed.error.errors[0].message }); return; }
   const where = await requestStoreFor(user.id, parsed.data.storeId);
   if ('error' in where) { res.status(where.status).json({ success: false, error: where.error }); return; }
-  const request = await prisma.employeeItemRequest.create({
-    data: {
-      storeId: where.storeId, submittedById: user.id, note: parsed.data.note,
-      requestType: parsed.data.requestType as EmployeeRequestType,
-      // one insert for all the lines (a long request was one insert per line)
-      lines: { createMany: { data: parsed.data.lines.map((l: any) => ({ name: l.name.trim(), quantity: l.quantity?.trim(), category: l.category?.trim(), notes: l.notes?.trim() })) } },
-    },
-    include: { submittedBy: { select: { id: true, name: true } }, lines: true, store: { select: { name: true } } },
-  });
+  const storeId = where.storeId;
+  const now = new Date();
+  const asks = parsed.data.lines.map((l) => ({ id: randomUUID(), name: l.name.trim(), quantity: l.quantity?.trim() || null, category: l.category?.trim() || null, notes: l.notes?.trim() || null }));
+  const listName = await generateListName(storeId);
 
-  // Notify store managers
-  const assignments = await prisma.userStoreRole.findMany({
-    where: { storeId: where.storeId },
-    select: { userId: true, user: { select: { role: true } } },
-  });
-  const managerIds = assignments.filter(a => a.user.role === Role.STORE_MANAGER).map(a => a.userId);
-  const itemCount = parsed.data.lines.length;
-  managerIds.forEach(id =>
-    sendPushToUser(id, '📦 New Stock Request', `${user.name || 'An employee'} requested ${itemCount} item${itemCount !== 1 ? 's' : ''} for restocking at ${request.store.name}`, 'STOCK_REQUEST', stockRequestUrlManager(request.id))
-  );
+  const { request, listId, added } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${storeId} FOR UPDATE`;
+    const list = await openListIn(tx, storeId, user.id, listName, now);
+    const waiting = await tx.orderListItem.findMany({ where: { listId: list.id, status: 'PENDING' }, select: { id: true, name: true }, orderBy: { createdAt: 'asc' } });
+    const plan = planAsks(asks, waiting, randomUUID);
+    if (plan.create.length) {
+      const max = await tx.orderListItem.aggregate({ where: { listId: list.id }, _max: { sortOrder: true } });
+      const base = max._max.sortOrder ?? 0;
+      await tx.orderListItem.createMany({
+        data: plan.create.map((c, i) => ({
+          id: c.id, listId: list.id, name: c.line.name, quantity: c.line.quantity, category: c.line.category, notes: c.line.notes,
+          priority: OrderItemPriority.NORMAL, source: OrderItemSource.EMPLOYEE_REQUEST, addedById: user.id, sortOrder: base + i + 1,
+        })),
+      });
+    }
+    const request = await tx.employeeItemRequest.create({
+      data: {
+        storeId, submittedById: user.id, note: parsed.data.note,
+        requestType: parsed.data.requestType as EmployeeRequestType,
+        status: 'REVIEWED', reviewedAt: now,
+        lines: { createMany: { data: asks.map((l) => ({ ...l, status: 'ACCEPTED' as const, reviewedAt: now, orderItemId: plan.itemFor.get(l.id)! })) } },
+      },
+      include: { submittedBy: { select: { id: true, name: true } }, lines: true, store: { select: { name: true, orderDays: true } } },
+    });
+    return { request, listId: list.id, added: plan.create.length };
+  }, TX_LIMITS);
 
-  res.status(201).json({ success: true, data: request });
+  // A store with order days: HQ hears on the order day, not on every request. Without them: its managers hear now, as before.
+  if (request.store.orderDays.length === 0) {
+    const n = asks.length;
+    sendPushToStoreManagers(storeId, '📦 Added to the order list', `${user.name || 'A staff member'} asked for ${n} item${n !== 1 ? 's' : ''} at ${request.store.name}. ${n !== 1 ? 'They are' : 'It is'} on the order list.`, 'STOCK_REQUEST', orderListUrlManager());
+  }
+
+  const { orderDays: _days, ...store } = request.store;
+  res.status(201).json({ success: true, data: { ...request, store, listId, added, joined: asks.length - added } });
 }
 
 // ─── GET /employee-requests/store/:storeId ────────────────────────────────────
@@ -161,19 +188,17 @@ export async function adminGetAllRequests(req: AuthRequest, res: Response) {
 // ─── GET /employee-requests/mine ─────────────────────────────────────────────
 
 export async function getMyRequests(req: AuthRequest, res: Response) {
+  const item = { select: { status: true, orderedAt: true, receivedAt: true } };
   const requests = await prisma.employeeItemRequest.findMany({
     where: { submittedById: req.user!.id },
     include: {
-      lines: {
-        include: {
-          listItem: { select: { status: true, orderedAt: true, receivedAt: true } },
-        },
-      },
+      lines: { include: { listItem: item, orderItem: item } },
       reviewedBy: { select: { id: true, name: true } },
     },
     orderBy: { createdAt: 'desc' }, take: 30,
   });
-  res.json({ success: true, data: requests });
+  // The app reads each line's `listItem`: since 2026-12-20 a line points at its item through orderItem (several asks can share one item)
+  res.json({ success: true, data: requests.map((r) => ({ ...r, lines: r.lines.map(({ orderItem, ...l }) => ({ ...l, listItem: orderItem ?? l.listItem })) })) });
 }
 
 // ─── GET /employee-requests/store/:storeId/rejected ──────────────────────────
@@ -271,18 +296,11 @@ export async function reviewRequest(req: AuthRequest, res: Response) {
   // Resolve the target list, use provided listId, or auto-find/create the store's OPEN list
   let targetListId = parsed.data.listId;
   if (!targetListId) {
-    let activeList = await prisma.orderList.findFirst({
-      where: { storeId: request.storeId, status: 'OPEN' },
-      select: { id: true },
-    });
-    if (!activeList) {
-      const name = await generateListName(request.storeId);
-      activeList = await prisma.orderList.create({
-        data: { storeId: request.storeId, name, openedById: user.id },
-        select: { id: true },
-      });
-    }
-    targetListId = activeList.id;
+    const name = await generateListName(request.storeId);
+    targetListId = (await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${request.storeId} FOR UPDATE`;
+      return openListIn(tx, request.storeId, user.id, name);
+    }, TX_LIMITS)).id;
   } else {
     // Validate the explicitly provided listId
     const targetList = await prisma.orderList.findUnique({ where: { id: targetListId } });

@@ -32,6 +32,7 @@ import { startWeeklySummaryCron } from './utils/weekly-summary';
 import { startPendingExpiryCron } from './utils/pending-expiry-cron';
 import { startRegisterReceiptCron } from './utils/registerReceipts';
 import { startPriceReminderCron } from './utils/price-reminder-cron';
+import { startOrderDayCron } from './utils/order-day-cron';
 import { clientKey } from './utils/rateLimitKey';
 import { startSettingsRefresh } from './utils/appSettings';
 
@@ -172,6 +173,7 @@ app.listen(PORT, () => {
   startPendingExpiryCron();
   startRegisterReceiptCron();   // cashier receipt photos read for their TRAN# (utils/registerReceipts.ts)
   startPriceReminderCron();
+  startOrderDayCron();          // order day message to HQ (utils/order-day-cron.ts)
 });
 
 export default app;

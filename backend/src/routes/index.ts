@@ -60,6 +60,7 @@ import {
   getActiveList, getListHistory, getListById, getListBarcodes, openList, closeList,
   addItem, updateItem, removeItem, updateItemStatus, reorderItems,
   printList, getPrintHistory, restoreItems, getItemSuggestions, adminGetAllLists, getQuickAddItems,
+  checkDelivery, getOrderSchedule, setOrderDays, setDueDate,
 } from '../controllers/orderList.controller';
 import {
   submitRequest as submitItemRequest,
@@ -729,6 +730,8 @@ router.patch('/product-requests/:id/respond', authenticate, requireRole(Role.STO
 // ─── Order Lists (Procurement Ticketing) ─────────────────────────────────────
 router.get('/order-lists/suggestions',                          authenticate, requireRole(Role.STORE_MANAGER), getItemSuggestions);                    // Item name autocomplete, all stores combined, no store filter needed
 router.get('/order-lists/admin/all',                            authenticate, requireRole(Role.STORE_MANAGER), adminGetAllLists);                          // All lists across stores (HQ); a manager's own stores (2026-11-15)
+router.get('/order-lists/schedule',                             authenticate, requireRole(Role.STORE_MANAGER), getOrderSchedule);                          // Order days, due dates, deliveries to check (2026-12-20)
+router.patch('/order-lists/store/:storeId/order-days',          authenticate, requireRole(Role.SUPER_ADMIN),   setOrderDays);                              // HQ sets a store's order days
 router.get('/order-lists/store/:storeId/quick-add',             authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, getQuickAddItems);       // Top 16 items for Quick Pad
 router.get('/order-lists/store/:storeId/active',                authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, getActiveList);         // Current OPEN list with items
 router.get('/order-lists/store/:storeId/history',               authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, getListHistory);         // Closed lists (paginated)
@@ -739,7 +742,9 @@ router.post('/order-lists/store/:storeId',                      authenticate, re
 router.post('/order-lists/store/:storeId/restore-items',        authenticate, requireRole(Role.STORE_MANAGER), requireStoreAccess, restoreItems);            // Add undelivered items to active list
 router.post('/order-lists/:listId/items',                       authenticate, requireRole(Role.STORE_MANAGER), addItem);                                    // Add item to a list
 router.post('/order-lists/:listId/print',                       authenticate, requireRole(Role.STORE_MANAGER), printList);                                  // Print/snapshot current list
-router.patch('/order-lists/:listId/close',                      authenticate, requireRole(Role.STORE_MANAGER), closeList);                                  // Close list (order placed/delivered)
+router.patch('/order-lists/:listId/close',                      authenticate, requireRole(Role.STORE_MANAGER), closeList);                                  // Mark ordered: closes the list, its items Ordered, next list opens
+router.patch('/order-lists/:listId/due-date',                   authenticate, requireRole(Role.SUPER_ADMIN),   setDueDate);                                // HQ moves this one order to another day
+router.post('/order-lists/:listId/delivery-checked',            authenticate, requireRole(Role.STORE_MANAGER), checkDelivery);                             // What did not come goes on the next list
 router.patch('/order-lists/:listId/reorder',                    authenticate, requireRole(Role.STORE_MANAGER), reorderItems);                               // Drag reorder items
 router.patch('/order-lists/items/:itemId',                      authenticate, requireRole(Role.STORE_MANAGER), updateItem);                                 // Edit item (name/qty/category/notes)
 router.patch('/order-lists/items/:itemId/status',               authenticate, requireRole(Role.STORE_MANAGER), updateItemStatus);                           // Mark ORDERED / RECEIVED

@@ -332,6 +332,8 @@ model Store {
   // Standing order instructions, shown to whoever opens the store's order list
   // (admin web or mobile), persists across list close/auto-reopen cycles
   orderInstructions String?
+  // The weekdays HQ orders for this store (0 = Sunday .. 6 = Saturday); empty = no set order day (2026-12-20)
+  orderDays         Int[]    @default([])
 
   // The label printer's fine-tune for US Letter sheets, in mm (minus = up / left). Per store because the offset belongs to the
   // store's printer, and staff print from their own phones.
@@ -1603,6 +1605,10 @@ model OrderList {
   openedAt    DateTime        @default(now())
   closedAt    DateTime?
   notes       String?         // Optional note when closing (e.g. "Delivery expected Friday")
+  // The store day this list is to be ordered ('YYYY-MM-DD'): from the store's order days, HQ can move it (2026-12-20)
+  dueDate           String?
+  // When someone said the delivery was checked: what was not received went on to the next list
+  deliveryCheckedAt DateTime?
 
   store    Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
   openedBy User           @relation("OrderListsOpened", fields: [openedById], references: [id])
@@ -1626,7 +1632,8 @@ model OrderListItem {
   sortOrder     Int                 @default(0)
   status        OrderListItemStatus @default(PENDING)
   source           OrderItemSource     @default(MANAGER)
-  requestLineId    String?             @unique  // set when accepted from employee request
+  requestLineId    String?             @unique  // set when accepted from employee request (before 2026-12-20)
+  carriedOver      Boolean             @default(false)   // ordered before but did not come; moved to this list (2026-12-20)
   productRequestId String?             @unique  // set when accepted from customer product request
   addedById        String
   orderedAt     DateTime?
@@ -1636,7 +1643,8 @@ model OrderListItem {
 
   list           OrderList            @relation(fields: [listId], references: [id], onDelete: Cascade)
   addedBy        User                 @relation("OrderListItemsAdded", fields: [addedById], references: [id])
-  requestLine    EmployeeRequestLine? @relation(fields: [requestLineId], references: [id])
+  requestLine    EmployeeRequestLine? @relation("ReviewedLineItem", fields: [requestLineId], references: [id])
+  askLines       EmployeeRequestLine[] @relation("AskedLineItem")
   productRequest ProductRequest?      @relation(fields: [productRequestId], references: [id])
   printItems     PrintJobItem[]
 
@@ -1709,9 +1717,14 @@ model EmployeeRequestLine {
   rejectionReason RejectionReason?  // predefined reason
   rejectionNote   String?           // free-text explanation
   reviewedAt      DateTime?
+  // The list item this ask is on (2026-12-20: asks go straight onto the list, a repeat of an item already there joins it)
+  orderItemId     String?
 
-  request  EmployeeItemRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
-  listItem OrderListItem?      // populated via OrderListItem.requestLineId when accepted
+  request   EmployeeItemRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  listItem  OrderListItem?      @relation("ReviewedLineItem")   // populated via OrderListItem.requestLineId when accepted
+  orderItem OrderListItem?      @relation("AskedLineItem", fields: [orderItemId], references: [id], onDelete: SetNull)
+
+  @@index([orderItemId])
 
   @@map("employee_request_lines")
 }

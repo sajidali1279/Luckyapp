@@ -2,13 +2,15 @@ import { Response } from 'express';
 import { z } from 'zod';
 import prisma from '../config/prisma';
 import { fullUpc } from '../utils/pdiInvoice';
-import { STORE_TIMEZONE, storeDayStart } from '../utils/storeTime';
+import { STORE_TIMEZONE, storeDayStart, storeDateKey, addStoreDays, isRealDateKey } from '../utils/storeTime';
 import { AuthRequest } from '../types';
 import { Role, OrderListItemStatus, OrderItemPriority, OrderItemSource } from '@prisma/client';
 import { hasMinRole } from '../middleware/auth';
 import { usableStoreIds } from '../utils/storeAccess';
 import { pdiNameSuggestions, type NameSuggestion } from '../utils/pdiNames';
 import { TX_LIMITS } from '../utils/txLimits';
+import { audit } from '../utils/audit';
+import { cleanDays, followingDueDate, nextOrderDate, openListIn, nameKey } from '../utils/orderDays';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -50,6 +52,10 @@ async function trackCategoryUsage(name: string): Promise<void> {
     await prisma.orderCategory.create({ data: { name: key, storeId: null, usageCount: 1, status: 'PENDING' } }).catch(() => {});
   }
 }
+
+/** Who asked for an item and when (a staff request line): shown on the list as "Asked by Ana, Luis" (2026-12-20) */
+const ASK = { quantity: true, request: { select: { createdAt: true, requestType: true, submittedBy: { select: { name: true } } } } } as const;
+const ASK_LINES = { select: { id: true, ...ASK }, orderBy: { request: { createdAt: 'asc' as const } } };
 
 // ─── GET /order-lists/suggestions ─────────────────────────────────────────────
 
@@ -105,7 +111,7 @@ export async function getActiveList(req: AuthRequest, res: Response) {
       openedBy: { select: { id: true, name: true } },
       items: {
         where: { status: { not: 'REMOVED' } },
-        include: { addedBy: { select: { id: true, name: true, role: true } }, requestLine: { select: { id: true, requestId: true } } },
+        include: { addedBy: { select: { id: true, name: true, role: true } }, requestLine: { select: { id: true, requestId: true, ...ASK } }, askLines: ASK_LINES },
         orderBy: [{ category: 'asc' }, { priority: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
       },
     },
@@ -158,7 +164,7 @@ export async function getListById(req: AuthRequest, res: Response) {
       store:    { select: { id: true, name: true, orderInstructions: true } },
       items: {
         where: { status: { not: 'REMOVED' } },
-        include: { addedBy: { select: { id: true, name: true, role: true } } },
+        include: { addedBy: { select: { id: true, name: true, role: true } }, requestLine: { select: { id: true, requestId: true, ...ASK } }, askLines: ASK_LINES },
         orderBy: [{ category: 'asc' }, { priority: 'asc' }, { sortOrder: 'asc' }],
       },
     },
@@ -188,17 +194,31 @@ export async function openList(req: AuthRequest, res: Response) {
     await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${storeId} FOR UPDATE`;
     const existing = await tx.orderList.findFirst({ where: { storeId, status: 'OPEN' } });
     if (existing) return { existing };
-    const list = await tx.orderList.create({ data: { storeId, name, openedById: req.user!.id }, include: { openedBy: { select: { id: true, name: true } } } });
+    const store = await tx.store.findUnique({ where: { id: storeId }, select: { orderDays: true } });
+    const list = await tx.orderList.create({ data: { storeId, name, openedById: req.user!.id, dueDate: nextOrderDate(store?.orderDays ?? [], storeDateKey()) }, include: { openedBy: { select: { id: true, name: true } } } });
     return { list };
   }, TX_LIMITS);
   if ('existing' in outcome) { res.status(409).json({ success: false, error: 'A list is already open for this store', data: outcome.existing }); return; }
   res.status(201).json({ success: true, data: outcome.list });
 }
 
-// ─── POST /order-lists/:listId/close ─────────────────────────────────────────
+// ─── PATCH /order-lists/:listId/close ────────────────────────────────────────
 
+const closeSchema = z.object({
+  notes: z.string().max(300).nullable().optional(),
+  // The items the person saw as "to order" when they marked it ordered (the website, 2026-12-20). One added after that (a staff ask a moment
+  // before) is not marked ordered: it goes on to the next list. An app that sends none: every item still to order counts as ordered.
+  itemIds: z.array(z.string().max(64)).max(5000).optional(),
+});
+
+/**
+ * Marks the order placed (2026-12-20; "Close list" said so before): the list closes, its items to order become Ordered, and the next list
+ * opens, due on the store's next order day. Ticking Received still works on the closed list.
+ */
 export async function closeList(req: AuthRequest, res: Response) {
   const { listId } = req.params;
+  const parsed = closeSchema.safeParse(req.body ?? {});
+  if (!parsed.success) { res.status(400).json({ success: false, error: parsed.error.errors[0].message }); return; }
   const list = await prisma.orderList.findUnique({ where: { id: listId } });
   if (!list) { res.status(404).json({ success: false, error: 'List not found' }); return; }
   if (list.status === 'CLOSED') { res.status(400).json({ success: false, error: 'List is already closed' }); return; }
@@ -208,20 +228,139 @@ export async function closeList(req: AuthRequest, res: Response) {
     res.status(403).json({ success: false, error: 'No access to this store' }); return;
   }
   const newListName = await generateListName(list.storeId);
+  const now = new Date();
+  const seen = parsed.data.itemIds ? new Set(parsed.data.itemIds) : null;
   const outcome = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${list.storeId} FOR UPDATE`;
-    const moved = await tx.orderList.updateMany({ where: { id: listId, status: 'OPEN' }, data: { status: 'CLOSED', closedById: user.id, closedAt: new Date() } });
+    const moved = await tx.orderList.updateMany({ where: { id: listId, status: 'OPEN' }, data: { status: 'CLOSED', closedById: user.id, closedAt: now, ...(parsed.data.notes?.trim() ? { notes: parsed.data.notes.trim() } : {}) } });
     if (moved.count === 0) return null;   // someone else closed it a moment ago
+    const waiting = await tx.orderListItem.findMany({ where: { listId, status: 'PENDING' }, select: { id: true } });
+    const ordered = waiting.filter((i) => !seen || seen.has(i.id)).map((i) => i.id);
+    const late = waiting.filter((i) => seen && !seen.has(i.id)).map((i) => i.id);
+    if (ordered.length) await tx.orderListItem.updateMany({ where: { id: { in: ordered } }, data: { status: 'ORDERED', orderedAt: now } });
     const closed = await tx.orderList.findUniqueOrThrow({ where: { id: listId } });
     const stillOpen = await tx.orderList.findFirst({ where: { storeId: list.storeId, status: 'OPEN' }, include: { openedBy: { select: { id: true, name: true } } } });
+    const store = await tx.store.findUnique({ where: { id: list.storeId }, select: { orderDays: true } });
     const reopened = stillOpen ?? await tx.orderList.create({
-      data: { storeId: list.storeId, name: newListName, openedById: user.id },
+      data: { storeId: list.storeId, name: newListName, openedById: user.id, dueDate: followingDueDate(store?.orderDays ?? [], storeDateKey(now), list.dueDate) },
       include: { openedBy: { select: { id: true, name: true } } },
     });
-    return { closed, reopened };
+    if (late.length) await tx.orderListItem.updateMany({ where: { id: { in: late } }, data: { listId: reopened.id } });
+    return { closed, reopened, ordered: ordered.length, movedOn: late.length };
   }, TX_LIMITS);
   if (!outcome) { res.status(409).json({ success: false, error: 'Someone else just closed this list. Refresh to see the new one.' }); return; }
   res.json({ success: true, data: outcome });
+}
+
+// ─── POST /order-lists/:listId/delivery-checked ──────────────────────────────
+
+/** The delivery for an ordered list was checked: what was not ticked Received goes onto the store's open list, marked "did not come" */
+export async function checkDelivery(req: AuthRequest, res: Response) {
+  const { listId } = req.params;
+  const list = await prisma.orderList.findUnique({ where: { id: listId }, select: { storeId: true, status: true } });
+  if (!list) { res.status(404).json({ success: false, error: 'List not found' }); return; }
+  const user = req.user!;
+  if (!(await hasStoreAccess(user.id, user.role, list.storeId))) { res.status(403).json({ success: false, error: 'No access to this store' }); return; }
+  if (list.status !== 'CLOSED') { res.status(400).json({ success: false, error: 'This list has not been ordered yet.' }); return; }
+  const name = await generateListName(list.storeId);
+  const now = new Date();
+  const out = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${list.storeId} FOR UPDATE`;
+    const open = await openListIn(tx, list.storeId, user.id, name, now);
+    const moved = await tx.orderListItem.updateMany({ where: { listId, status: 'ORDERED' }, data: { listId: open.id, status: 'PENDING', orderedAt: null, carriedOver: true } });
+    await tx.orderList.update({ where: { id: listId }, data: { deliveryCheckedAt: now } });
+    return { moved: moved.count, listId: open.id };
+  }, TX_LIMITS);
+  res.json({ success: true, data: out });
+}
+
+// ─── Order days ───────────────────────────────────────────────────────────────
+
+/** Lists closed in the last 3 weeks whose delivery nobody checked yet are shown as waiting for delivery */
+const DELIVERY_WINDOW_DAYS = 21;
+
+/**
+ * GET /order-lists/schedule: each store's order days, its open list's due date and how many items are to order, and ordered lists whose
+ * delivery is not checked yet. HQ sees every store (a switched-off one too: it can still order); a manager their own.
+ */
+export async function getOrderSchedule(req: AuthRequest, res: Response) {
+  const user = req.user!;
+  const hq = hasMinRole(user.role, Role.SUPER_ADMIN);
+  const ids = hq ? (await prisma.store.findMany({ select: { id: true } })).map((s) => s.id) : await usableStoreIds(user.id, user.role);
+  const now = new Date();
+  const [stores, open, awaiting] = await Promise.all([
+    prisma.store.findMany({ where: { id: { in: ids } }, select: { id: true, name: true, isActive: true, orderDays: true } }),
+    prisma.orderList.findMany({
+      where: { storeId: { in: ids }, status: 'OPEN' },
+      select: { id: true, storeId: true, dueDate: true, _count: { select: { items: { where: { status: 'PENDING' } } } } },
+      orderBy: { openedAt: 'asc' },
+    }),
+    prisma.orderList.findMany({
+      where: { storeId: { in: ids }, status: 'CLOSED', deliveryCheckedAt: null, closedAt: { gte: new Date(now.getTime() - DELIVERY_WINDOW_DAYS * 86_400_000) }, items: { some: { status: 'ORDERED' } } },
+      select: { id: true, storeId: true, closedAt: true, _count: { select: { items: { where: { status: 'ORDERED' } } } } },
+      orderBy: { closedAt: 'desc' },
+    }),
+  ]);
+  const rows = stores
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+    .map((st) => {
+      const o = open.find((l) => l.storeId === st.id);
+      return {
+        id: st.id, name: st.name, isActive: st.isActive, orderDays: st.orderDays,
+        openList: o ? { id: o.id, dueDate: o.dueDate, toOrder: o._count.items } : null,
+        awaitingDelivery: awaiting.filter((l) => l.storeId === st.id).map((l) => ({ listId: l.id, closedAt: l.closedAt, items: l._count.items })),
+      };
+    });
+  res.json({ success: true, data: { today: storeDateKey(now), stores: rows } });
+}
+
+const orderDaysSchema = z.object({ orderDays: z.array(z.number().int().min(0).max(6)).max(7) });
+
+/** PATCH /order-lists/store/:storeId/order-days (HQ): the weekdays it orders for the store. The open list's date follows (opened if none). */
+export async function setOrderDays(req: AuthRequest, res: Response) {
+  const { storeId } = req.params;
+  const parsed = orderDaysSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ success: false, error: 'Choose the days of the week (Sunday to Saturday).' }); return; }
+  const days = cleanDays(parsed.data.orderDays);
+  const store = await prisma.store.findUnique({ where: { id: storeId }, select: { name: true, orderDays: true } });
+  if (!store) { res.status(404).json({ success: false, error: 'Store not found' }); return; }
+  const user = req.user!;
+  const name = await generateListName(storeId);
+  const now = new Date();
+  const out = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "stores" WHERE id = ${storeId} FOR UPDATE`;
+    await tx.store.update({ where: { id: storeId }, data: { orderDays: days } });
+    const open = await openListIn(tx, storeId, user.id, name, now);
+    const dueDate = nextOrderDate(days, storeDateKey(now));
+    await tx.orderList.update({ where: { id: open.id }, data: { dueDate } });
+    return { listId: open.id, dueDate };
+  }, TX_LIMITS);
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  audit({
+    actorId: user.id, actorName: user.name, actorRole: user.role, action: 'ORDER_DAYS_SET', entity: 'store', entityId: storeId, storeId, storeName: store.name,
+    details: { from: store.orderDays.map((d) => WD[d]).join(', ') || 'none', to: days.map((d) => WD[d]).join(', ') || 'none', nextOrder: out.dueDate },
+  });
+  res.json({ success: true, data: { orderDays: days, ...out } });
+}
+
+const dueDateSchema = z.object({ dueDate: z.string().refine(isRealDateKey, 'Choose a date.') });
+
+/** PATCH /order-lists/:listId/due-date (HQ): move this one order to another day (a holiday); the store's order days stay as they are */
+export async function setDueDate(req: AuthRequest, res: Response) {
+  const { listId } = req.params;
+  const parsed = dueDateSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ success: false, error: parsed.error.errors[0].message }); return; }
+  const today = storeDateKey();
+  const { dueDate } = parsed.data;
+  if (dueDate < today) { res.status(400).json({ success: false, error: 'Choose today or a later day.' }); return; }
+  if (dueDate > addStoreDays(today, 90)) { res.status(400).json({ success: false, error: 'Choose a day in the next 3 months.' }); return; }
+  const list = await prisma.orderList.findUnique({ where: { id: listId }, select: { status: true, dueDate: true, storeId: true, store: { select: { name: true } } } });
+  if (!list) { res.status(404).json({ success: false, error: 'List not found' }); return; }
+  if (list.status !== 'OPEN') { res.status(400).json({ success: false, error: 'This list was already ordered.' }); return; }
+  await prisma.orderList.update({ where: { id: listId }, data: { dueDate } });
+  const user = req.user!;
+  audit({ actorId: user.id, actorName: user.name, actorRole: user.role, action: 'ORDER_DATE_MOVED', entity: 'order_list', entityId: listId, storeId: list.storeId, storeName: list.store.name, details: { from: list.dueDate, to: dueDate } });
+  res.json({ success: true, data: { dueDate } });
 }
 
 // ─── POST /order-lists/:listId/items ─────────────────────────────────────────
@@ -365,9 +504,6 @@ export async function printList(req: AuthRequest, res: Response) {
   });
   res.json({ success: true, data: job });
 }
-
-/** Lower case, single spaces: how an order list item's name is matched to a product's */
-const nameKey = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /**
  * The barcode of each item on a list, by its name (2026-11-11, for the printed list with barcodes): the store's PDI item list first (the
