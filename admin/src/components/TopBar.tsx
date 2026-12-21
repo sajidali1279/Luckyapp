@@ -12,7 +12,9 @@ import { TEXT_MUTED } from '../lib/theme';
 
 const OWN_TITLE_MISSING = ['/chat', '/scheduling', '/store-requests'];
 
-const badgeTarget = (key: BadgeKey) => NAV_ITEMS.find((i) => i.badgeKey === key)?.to ?? '/';
+// a count with no sidebar entry of its own (the Order list's entry shows the order categories count)
+const EXTRA_TARGETS: Partial<Record<BadgeKey, string>> = { orderDueCount: '/order-list' };
+const badgeTarget = (key: BadgeKey) => NAV_ITEMS.find((i) => i.badgeKey === key)?.to ?? EXTRA_TARGETS[key] ?? '/';
 
 function timeAgo(ms: number): string {
   const s = Math.floor((Date.now() - ms) / 1000);

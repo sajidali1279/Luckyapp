@@ -582,7 +582,12 @@ export const orderListApi = {
   getHistory:       (storeId: string, page = 1) => api.get(`/order-lists/store/${storeId}/history?page=${page}`),
   getQuickItems:    (storeId: string) => api.get(`/order-lists/store/${storeId}/quick-add`),
   openList:         (storeId: string) => api.post(`/order-lists/store/${storeId}`, {}),
-  closeList:        (listId: string, notes?: string) => api.patch(`/order-lists/${listId}/close`, { notes }),
+  // Mark ordered (2026-12-20): the items the person saw as "to order"; one added after that goes on to the next list
+  markOrdered:      (listId: string, itemIds: string[]) => api.patch(`/order-lists/${listId}/close`, { itemIds }),
+  deliveryChecked:  (listId: string) => api.post(`/order-lists/${listId}/delivery-checked`, {}),
+  schedule:         () => api.get('/order-lists/schedule'),
+  setOrderDays:     (storeId: string, orderDays: number[]) => api.patch(`/order-lists/store/${storeId}/order-days`, { orderDays }),
+  setDueDate:       (listId: string, dueDate: string) => api.patch(`/order-lists/${listId}/due-date`, { dueDate }),
   addItem:          (listId: string, data: object) => api.post(`/order-lists/${listId}/items`, data),
   updateItem:       (itemId: string, data: object) => api.patch(`/order-lists/items/${itemId}`, data),
   removeItem:       (itemId: string) => api.delete(`/order-lists/items/${itemId}`),

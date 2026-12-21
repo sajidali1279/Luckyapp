@@ -9,7 +9,8 @@ import ErrorState from '../components/ErrorState';
 import CardSkeleton from '../components/CardSkeleton';
 import OrderListPrint from '../components/OrderListPrint';
 import { TEXT_MUTED, PRIMARY } from '../lib/theme';
-import { Page, PageHeader, Tabs } from '../components/kit';
+import { Page, PageHeader, Tabs, Badge, Button, Chip } from '../components/kit';
+import Modal from '../components/Modal';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,10 +24,24 @@ interface OrderListItem {
   notes?: string;
   priority: 'URGENT' | 'NORMAL' | 'LOW';
   status: 'PENDING' | 'ORDERED' | 'RECEIVED' | 'REMOVED';
-  source: 'MANAGER' | 'EMPLOYEE_REQUEST';
+  source: 'MANAGER' | 'EMPLOYEE_REQUEST' | 'CUSTOMER_REQUEST';
   addedBy: { id: string; name: string };
   sortOrder: number;
+  carriedOver?: boolean;
+  requestLine?: Ask | null;
+  askLines?: Ask[];
 }
+
+/** One staff ask for an item (2026-12-20): who, when, and what quantity they wrote */
+interface Ask { id?: string; quantity?: string | null; request?: { createdAt: string; requestType: string; submittedBy: { name: string } } }
+
+/** Each store's order days and its open list's date, from GET /order-lists/schedule */
+interface ScheduleStore {
+  id: string; name: string; isActive: boolean; orderDays: number[];
+  openList: { id: string; dueDate: string | null; toOrder: number } | null;
+  awaitingDelivery: { listId: string; closedAt: string; items: number }[];
+}
+interface Schedule { today: string; stores: ScheduleStore[] }
 
 interface OrderList {
   id: string;
@@ -39,6 +54,8 @@ interface OrderList {
   store: { id: string; name: string; orderInstructions?: string | null };
   items: OrderListItem[];
   _count: { items: number };
+  dueDate?: string | null;
+  deliveryCheckedAt?: string | null;
 }
 
 interface OrderCategory {
@@ -82,6 +99,37 @@ const CAT_STATUS_CFG = {
   APPROVED: { label: 'Approved', bg: '#edf7f0', text: '#1a7f45', border: '#c8e6d2' },
   REJECTED: { label: 'Rejected', bg: '#fdf2f2', text: '#c42130', border: '#f3cdd1' },
 };
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** 'Tue, Dec 22' for a store day 'YYYY-MM-DD' */
+function dayText(key: string): string {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+function addDays(key: string, n: number): string {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n, 12)).toISOString().slice(0, 10);
+}
+/** The server's rule (utils/orderDays.ts): the first order day on `from` or later (`after`: later only) */
+function nextOrderDate(days: number[], from: string, after = false): string | null {
+  if (!days.length) return null;
+  for (let i = after ? 1 : 0; i < (after ? 8 : 7); i++) {
+    const k = addDays(from, i);
+    if (days.includes(new Date(`${k}T12:00:00Z`).getUTCDay())) return k;
+  }
+  return null;
+}
+const daysText = (days: number[]) => days.map((d) => WEEKDAYS[d]).join(', ');
+
+/** Who asked for an item: the people (in order, once each), how many asks, the first ask's date, and whether a customer asked */
+function askInfo(item: OrderListItem): { names: string[]; count: number; since: string | null; customer: boolean } {
+  const asks = [...(item.requestLine?.request ? [item.requestLine] : []), ...(item.askLines ?? [])].filter((a) => a.request);
+  const names = [...new Set(asks.map((a) => a.request!.submittedBy?.name || 'Staff'))];
+  const since = asks.map((a) => a.request!.createdAt).sort()[0] ?? null;
+  return { names, count: asks.length, since, customer: asks.some((a) => a.request!.requestType === 'CUSTOMER_REQUEST') };
+}
 
 function QuickAddPanel({ list, onItemAdded, pendingRequests, onRequestReviewed, canEdit, part }: {
   list: OrderList;
@@ -459,8 +507,10 @@ function RestoreItemsPanel({ list }: { list: OrderList }) {
 
 // ─── Order List Detail (two-column layout) ────────────────────────────────────
 
-function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
+function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged, today, orderDays, isHQ }: {
   list: OrderList; canEdit: boolean; canClose: boolean; onBack: () => void; onListChanged: () => void;
+  /** the store's day today and its order days, from the schedule (2026-12-20) */
+  today: string; orderDays: number[]; isHQ: boolean;
 }) {
   const qc = useQueryClient();
   const narrow = useNarrow();
@@ -471,6 +521,29 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
   const [confirmRemoveItemId, setConfirmRemoveItemId] = useState<string | null>(null);
   const [editingInstructions, setEditingInstructions] = useState(false);
   const [instructionsDraft,   setInstructionsDraft]   = useState('');
+  const [editingDue, setEditingDue] = useState(false);
+  const [dueDraft,   setDueDraft]   = useState('');
+  const [confirmDelivery, setConfirmDelivery] = useState(false);
+
+  const afterChange = () => {
+    qc.invalidateQueries({ queryKey: ['admin-order-lists'] });
+    qc.invalidateQueries({ queryKey: ['order-schedule'] });
+    qc.invalidateQueries({ queryKey: ['admin-badge-counts'] });
+  };
+  const dueMutation = useMutation({
+    mutationFn: (dueDate: string) => orderListApi.setDueDate(list.id, dueDate),
+    onSuccess: () => { toast.success('Order day changed'); setEditingDue(false); afterChange(); onListChanged(); },
+    onError: (err: any) => toast.error(failureMessage(err, 'Could not change the order day')),
+  });
+  const deliveryMutation = useMutation({
+    mutationFn: () => orderListApi.deliveryChecked(list.id),
+    onSuccess: (res) => {
+      const moved = res?.data?.data?.moved ?? 0;
+      toast.success(moved ? `${moved} item${moved !== 1 ? 's' : ''} that did not come moved to the next order` : 'Delivery checked: everything came');
+      afterChange(); onListChanged();
+    },
+    onError: (err: any) => toast.error(failureMessage(err, 'Could not save that')),
+  });
 
   const instructionsMutation = useMutation({
     mutationFn: (instructions: string | null) => storesApi.updateOrderInstructions(list.store.id, instructions),
@@ -489,15 +562,17 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
   });
   const pendingRequests: EmpRequest[] = reqData?.data?.data || [];
 
+  // Mark ordered (2026-12-20, was "Close list"): sends the items shown as to order; one a staff member added since goes on to the next list
   const closeMutation = useMutation({
-    mutationFn: () => orderListApi.closeList(list.id),
-    onSuccess: () => {
-      toast.success('List closed');
-      qc.invalidateQueries({ queryKey: ['admin-order-lists'] });
+    mutationFn: () => orderListApi.markOrdered(list.id, (list.items ?? []).filter((i) => i.status === 'PENDING').map((i) => i.id)),
+    onSuccess: (res) => {
+      const later = res?.data?.data?.movedOn ?? 0;
+      toast.success(later ? `Marked ordered. ${later} item${later !== 1 ? 's' : ''} added in the meantime went on the next list.` : 'Marked ordered. The next list has started.');
+      afterChange();
       onListChanged();
       onBack();
     },
-    onError: (err: any) => toast.error(failureMessage(err, 'Failed to close list')),
+    onError: (err: any) => toast.error(failureMessage(err, 'Could not mark it ordered')),
   });
 
   const statusMutation = useMutation({
@@ -554,16 +629,28 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
   }
 
   const isOpen = list.status === 'OPEN';
+  // After it is ordered, Received can still be ticked until someone says the delivery was checked
+  const receiving = !isOpen && !list.deliveryCheckedAt;
+  const nextDue = nextOrderDate(orderDays, list.dueDate && list.dueDate > today ? list.dueDate : today, true);
+  const dueTone: 'danger' | 'warning' | null = isOpen && list.dueDate ? (list.dueDate < today ? 'danger' : list.dueDate === today ? 'warning' : null) : null;
 
   return (
     <div>
       <ConfirmModal
         open={confirmCloseList}
-        title="Close this list?"
-        message="This means the order has been placed and the list will be locked."
-        confirmLabel="Close list"
+        title="Mark this order placed?"
+        message={`${pending === 0 ? 'Nothing is on the list to order.' : `The ${pending} item${pending !== 1 ? 's' : ''} to order will be marked Ordered.`} A new list starts${nextDue ? ` for the next order day, ${dayText(nextDue)}` : ''}. You can still tick Received here when the delivery comes.`}
+        confirmLabel="Mark ordered"
         onConfirm={() => { closeMutation.mutate(); setConfirmCloseList(false); }}
         onCancel={() => setConfirmCloseList(false)}
+      />
+      <ConfirmModal
+        open={confirmDelivery}
+        title="Delivery checked?"
+        message={ordered > 0 ? `${ordered} item${ordered !== 1 ? 's are' : ' is'} not ticked Received. ${ordered !== 1 ? 'They go' : 'It goes'} on ${list.store.name}'s next order, marked "Did not come".` : 'Everything on this order is ticked Received.'}
+        confirmLabel="Delivery checked"
+        onConfirm={() => { deliveryMutation.mutate(); setConfirmDelivery(false); }}
+        onCancel={() => setConfirmDelivery(false)}
       />
       <ConfirmModal
         open={!!confirmRemoveItemId}
@@ -586,9 +673,35 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
         <div>
           <div style={s.listDetailTitle}>{list.store.name}</div>
           <div style={s.listDetailMeta}>
-            {isOpen ? 'Open' : 'Closed'} · opened {new Date(list.openedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} by {list.openedBy.name}
-            {list.status === 'CLOSED' && list.closedAt && ` · closed ${new Date(list.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+            {isOpen ? 'Open' : 'Ordered'} · opened {new Date(list.openedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} by {list.openedBy.name}
+            {list.status === 'CLOSED' && list.closedAt && ` · ordered ${new Date(list.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
+            {list.status === 'CLOSED' && (list.deliveryCheckedAt ? ' · delivery checked' : ordered > 0 ? ' · delivery not checked yet' : '')}
           </div>
+          {/* The order day (2026-12-20): HQ can move this one order (a holiday); the store's order days stay */}
+          {isOpen && (
+            <div style={s.dueRow}>
+              {editingDue ? (
+                <>
+                  <input type="date" style={s.dateInput} value={dueDraft} min={today} max={addDays(today, 90)}
+                    onChange={(e) => setDueDraft(e.target.value)} aria-label="Order day for this list" autoFocus />
+                  <Button size="sm" variant="primary" disabled={!dueDraft || dueMutation.isPending} onClick={() => dueMutation.mutate(dueDraft)}>
+                    {dueMutation.isPending ? 'Saving…' : 'Save'}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditingDue(false)}>Cancel</Button>
+                </>
+              ) : (
+                <>
+                  <span>{list.dueDate ? <>Order day: <strong style={{ color: '#111827' }}>{dayText(list.dueDate)}</strong></> : 'No order day set for this list'}</span>
+                  {dueTone && <Badge tone={dueTone}>{dueTone === 'danger' ? 'Missed' : 'Today'}</Badge>}
+                  {isHQ && (
+                    <button style={s.linkBtn} onClick={() => { setDueDraft(list.dueDate && list.dueDate >= today ? list.dueDate : today); setEditingDue(true); }}>
+                      {list.dueDate ? 'Change' : 'Choose a day'}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <div style={s.listDetailStats}>
             <span style={{ color: '#8a5300', fontWeight: 600 }}>{pending} to order</span>
             {ordered  > 0 && <span style={{ color: '#1a7f45', fontWeight: 600 }}>{ordered} ordered</span>}
@@ -603,7 +716,12 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
             <button style={s.closeListBtn}
               onClick={() => setConfirmCloseList(true)}
               disabled={closeMutation.isPending}>
-              {closeMutation.isPending ? 'Closing…' : 'Close list'}
+              {closeMutation.isPending ? 'Saving…' : 'Mark ordered'}
+            </button>
+          )}
+          {canEdit && receiving && ordered > 0 && (
+            <button style={s.closeListBtn} onClick={() => setConfirmDelivery(true)} disabled={deliveryMutation.isPending}>
+              {deliveryMutation.isPending ? 'Saving…' : 'Delivery checked'}
             </button>
           )}
         </div>
@@ -690,7 +808,9 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
                     const pc = PRIORITY_CFG[item.priority];
                     const sc = ITEM_STATUS_CFG[item.status];
                     const acts = canEdit && isOpen;
+                    const canReceive = canEdit && (isOpen || receiving);
                     const busy = statusMutation.isPending && statusMutation.variables?.id === item.id;
+                    const asked = askInfo(item);
                     const isEditingQty = editingQtyId === item.id;
                     return (
                       <div key={item.id} style={s.itemRow}>
@@ -740,7 +860,7 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
                           {acts && item.status === 'PENDING' && (
                             <button style={s.stepBtn} disabled={busy} onClick={() => statusMutation.mutate({ id: item.id, status: 'ORDERED' })} aria-label={`Mark ${item.name} ordered`}>Ordered</button>
                           )}
-                          {acts && (item.status === 'PENDING' || item.status === 'ORDERED') && (
+                          {((acts && item.status === 'PENDING') || (canReceive && item.status === 'ORDERED')) && (
                             <button style={{ ...s.stepBtn, ...(item.status === 'ORDERED' ? s.stepBtnMain : {}) }} disabled={busy} onClick={() => statusMutation.mutate({ id: item.id, status: 'RECEIVED' })} aria-label={`Mark ${item.name} received`}>Received</button>
                           )}
 
@@ -755,13 +875,17 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
                           </span>
                         </div>
 
-                        {/* Sub-row: notes + source */}
-                        {(item.notes || item.source === 'EMPLOYEE_REQUEST') && (
+                        {/* Sub-row: notes, who asked (2026-12-20: asks for the same item join it), did not come last time */}
+                        {(item.notes || item.source === 'EMPLOYEE_REQUEST' || item.carriedOver) && (
                           <div style={s.itemRowSub}>
+                            {item.carriedOver && <span style={s.carriedBadge}>Did not come last time</span>}
+                            {asked.count > 0 ? (
+                              <span style={s.sourceBadge} title={[item.requestLine, ...(item.askLines ?? [])].filter((a) => a?.request).map((a) => `${a!.request!.submittedBy?.name || 'Staff'}, ${new Date(a!.request!.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${a!.quantity ? `: ${a!.quantity}` : ''}`).join('\n')}>
+                                Asked by {asked.names.join(', ')}{asked.count > 1 ? ` · ${asked.count} times` : ''}{asked.since ? ` · since ${new Date(asked.since).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
+                              </span>
+                            ) : item.source === 'EMPLOYEE_REQUEST' && <span style={s.sourceBadge}>Staff request</span>}
+                            {asked.customer && <span style={s.customerBadge}>A customer asked</span>}
                             {item.notes && <span>{item.notes}</span>}
-                            {item.source === 'EMPLOYEE_REQUEST' && (
-                              <span style={s.sourceBadge}>Staff request</span>
-                            )}
                           </div>
                         )}
                       </div>
@@ -779,8 +903,107 @@ function OrderListDetail({ list, canEdit, canClose, onBack, onListChanged }: {
 
 // ─── Tab: Order Lists ─────────────────────────────────────────────────────────
 
-function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: boolean }) {
+// ─── Order days (2026-12-20) ──────────────────────────────────────────────────
+
+/** Orders due today or missed, and deliveries not checked yet: one line each, with a button to the list */
+function OrderDayBanner({ schedule, onOpen }: { schedule: Schedule; onOpen: (listId: string) => void }) {
+  const { today } = schedule;
+  const due = schedule.stores.filter((st) => st.openList?.dueDate && st.openList.dueDate <= today)
+    .sort((a, b) => (a.openList!.dueDate! < b.openList!.dueDate! ? -1 : 1));
+  const deliveries = schedule.stores.flatMap((st) => st.awaitingDelivery.map((d) => ({ ...d, store: st.name })));
+  if (!due.length && !deliveries.length) return null;
+  return (
+    <div style={s.dueBanner} role="region" aria-label="Orders due">
+      {due.map((st) => {
+        const missed = st.openList!.dueDate! < today;
+        return (
+          <div key={st.id} style={s.dueLine}>
+            <Badge tone={missed ? 'danger' : 'warning'}>{missed ? 'Missed' : 'Order day today'}</Badge>
+            <span style={s.dueStore}>{st.name}</span>
+            <span style={s.dueMeta}>
+              {st.openList!.toOrder} item{st.openList!.toOrder !== 1 ? 's' : ''} to order{missed ? ` · was due ${dayText(st.openList!.dueDate!)}` : ''}
+            </span>
+            <Button size="sm" variant={missed ? 'primary' : 'secondary'} onClick={() => onOpen(st.openList!.id)}>Open list</Button>
+          </div>
+        );
+      })}
+      {deliveries.map((d) => (
+        <div key={d.listId} style={s.dueLine}>
+          <Badge tone="info">Delivery to check</Badge>
+          <span style={s.dueStore}>{d.store}</span>
+          <span style={s.dueMeta}>ordered {new Date(d.closedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {d.items} item{d.items !== 1 ? 's' : ''} not ticked Received</span>
+          <Button size="sm" onClick={() => onOpen(d.listId)}>Open</Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** HQ chooses each store's order days; the store's open list moves to the next of them */
+function OrderDaysModal({ schedule, onClose }: { schedule: Schedule; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [drafts, setDrafts] = useState<Record<string, number[]>>({});
+  const save = useMutation({
+    mutationFn: ({ storeId, days }: { storeId: string; days: number[] }) => orderListApi.setOrderDays(storeId, days),
+    onSuccess: (res, vars) => {
+      const due = res?.data?.data?.dueDate as string | null;
+      const name = schedule.stores.find((st) => st.id === vars.storeId)?.name ?? 'The store';
+      toast.success(due ? `${name}: next order ${dayText(due)}` : `${name}: no order days`);
+      setDrafts((d) => { const n = { ...d }; delete n[vars.storeId]; return n; });
+      qc.invalidateQueries({ queryKey: ['order-schedule'] });
+      qc.invalidateQueries({ queryKey: ['admin-order-lists'] });
+      qc.invalidateQueries({ queryKey: ['admin-order-lists-open-check'] });
+      qc.invalidateQueries({ queryKey: ['admin-badge-counts'] });
+    },
+    onError: (err: any) => toast.error(failureMessage(err, 'Could not save the order days')),
+  });
+  const toggle = (st: ScheduleStore, d: number) => setDrafts((all) => {
+    const cur = all[st.id] ?? st.orderDays;
+    return { ...all, [st.id]: cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort((a, b) => a - b) };
+  });
+  return (
+    <Modal title="Order days" subtitle="The days HQ orders for each store. On those mornings HQ gets a message, and the store's list shows its order day. One week can be moved on the list itself." onClose={onClose} busy={save.isPending} maxWidth={860}>
+      <div style={s.daysTable}>
+        {schedule.stores.map((st) => {
+          const days = drafts[st.id] ?? st.orderDays;
+          const changed = drafts[st.id] !== undefined && drafts[st.id].join() !== st.orderDays.join();
+          const next = nextOrderDate(days, schedule.today);
+          return (
+            <div key={st.id} style={s.daysRow}>
+              <div style={s.daysStore}>
+                {st.name}
+                {!st.isActive && <span style={s.offTag}>switched off</span>}
+              </div>
+              <div style={s.daysChips} role="group" aria-label={`Order days for ${st.name}`}>
+                {WEEKDAYS.map((w, d) => (
+                  <Chip key={w} selected={days.includes(d)} onClick={() => toggle(st, d)} aria-label={`${WEEKDAY_NAMES[d]} for ${st.name}`}>{w}</Chip>
+                ))}
+              </div>
+              <div style={s.daysNext}>{next ? `Next: ${dayText(next)}` : 'No order day'}</div>
+              <div style={{ width: 70, textAlign: 'right' }}>
+                {changed && (
+                  <Button size="sm" variant="primary" disabled={save.isPending} onClick={() => save.mutate({ storeId: st.id, days })}>Save</Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
+function OrderListsTab({ canEdit, canClose, isHQ }: { canEdit: boolean; canClose: boolean; isHQ: boolean }) {
   const [filterStoreId, setFilterStoreId] = useState('');
+  const [editDays, setEditDays] = useState(false);
+  const { data: scheduleData } = useQuery({
+    queryKey: ['order-schedule'],
+    queryFn: () => orderListApi.schedule(),
+    refetchInterval: 60_000,
+  });
+  const schedule: Schedule | null = scheduleData?.data?.data ?? null;
+  const today = schedule?.today ?? new Date().toISOString().slice(0, 10);
+  const withDays = (schedule?.stores ?? []).filter((st) => st.orderDays.length > 0);
   // Open lists first (2026-11-11, the owner): they are the ones being worked on; "All statuses" shows open and closed in two sections
   const [filterStatus,  setFilterStatus]  = useState('OPEN');
   const [selectedList,  setSelectedList]  = useState<OrderList | null>(null);
@@ -843,12 +1066,31 @@ function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: bool
         canClose={canClose}
         onBack={() => setSelectedList(null)}
         onListChanged={() => { refetch(); refetchFull(); }}
+        today={today}
+        orderDays={schedule?.stores.find((st) => st.id === fullList?.store.id)?.orderDays ?? []}
+        isHQ={isHQ}
       />
     );
   }
 
   return (
     <div>
+      {schedule && <OrderDayBanner schedule={schedule} onOpen={(id) => setSelectedList({ id } as OrderList)} />}
+      {editDays && schedule && <OrderDaysModal schedule={schedule} onClose={() => setEditDays(false)} />}
+      {schedule && (
+        <div style={s.daysBar}>
+          <span style={s.daysBarLabel}>Order days</span>
+          {withDays.length === 0 ? (
+            <span style={{ color: TEXT_MUTED }}>None set yet{isHQ ? '. Set them to get a message on each order day.' : '.'}</span>
+          ) : withDays.map((st) => (
+            <span key={st.id} style={s.daysBarItem}>
+              <strong>{st.name}</strong> {daysText(st.orderDays)}
+              {st.openList?.dueDate && <span style={{ color: TEXT_MUTED }}> · next {dayText(st.openList.dueDate)}</span>}
+            </span>
+          ))}
+          {isHQ && <Button size="sm" style={{ marginLeft: 'auto' }} onClick={() => setEditDays(true)}>Set order days</Button>}
+        </div>
+      )}
       {storesMissingOpenList.length > 0 && (
         <div style={s.missingBanner}>
           <div style={s.missingBannerLabel}>
@@ -876,7 +1118,7 @@ function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: bool
         <select style={s.filterSelect} aria-label="Status" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="OPEN">Open</option>
-          <option value="CLOSED">Closed</option>
+          <option value="CLOSED">Ordered</option>
         </select>
         <button style={s.refreshBtn} onClick={() => refetch()}>↺ Refresh</button>
         {canClose && (
@@ -895,7 +1137,7 @@ function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: bool
       ) : isLoading ? (
         <CardSkeleton count={4} />
       ) : lists.length === 0 && filterStatus === 'CLOSED' ? (
-        <div style={s.empty}>No closed lists yet.</div>
+        <div style={s.empty}>No ordered lists yet.</div>
       ) : (() => {
         // One card per list; with "All statuses" the open ones and the closed ones each under their own heading
         const card = (list: OrderList) => {
@@ -912,8 +1154,13 @@ function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: bool
                 onKeyDown={e => (e.key === 'Enter' || e.key === ' ') && setSelectedList(list)}>
                 <div style={s.listCardTop}>
                   <span style={{ ...s.statusPill, background: isOpen ? '#edf7f0' : '#f1f3f6', color: isOpen ? '#1a7f45' : '#5a6472' }}>
-                    {isOpen ? '● Open' : '✓ Closed'}
+                    {isOpen ? '● Open' : '✓ Ordered'}
                   </span>
+                  {isOpen && list.dueDate && (
+                    <Badge tone={list.dueDate < today ? 'danger' : list.dueDate === today ? 'warning' : 'neutral'}>
+                      {list.dueDate < today ? `Missed ${dayText(list.dueDate)}` : list.dueDate === today ? 'Order day today' : `Order day ${dayText(list.dueDate)}`}
+                    </Badge>
+                  )}
                   <span style={s.listCardDate}>
                     {new Date(list.openedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
@@ -944,7 +1191,7 @@ function OrderListsTab({ canEdit, canClose }: { canEdit: boolean; canClose: bool
         return (
           <>
             {filterStatus !== 'CLOSED' && section('Open lists', openLists, canClose ? 'No open list. Open one with a store button above, or choose a store and "+ Open list".' : 'No open list right now.')}
-            {filterStatus !== 'OPEN' && section('Closed lists', closedLists, 'No closed lists yet.')}
+            {filterStatus !== 'OPEN' && section('Ordered lists', closedLists, 'No ordered lists yet.')}
           </>
         );
       })()}
@@ -1139,7 +1386,7 @@ export default function OrderListPage() {
     <Page>
       <PageHeader
         title="Order list"
-        description={user?.role === 'STORE_MANAGER' ? "Your store's order list: add items, mark them ordered and received, and print." : "Each store's order list: add items, mark them ordered and received, and print."}
+        description={user?.role === 'STORE_MANAGER' ? "Your store's order list: staff asks land here, add items, mark the order placed, tick what came." : "Each store's order list: staff asks land here on their own. On the order day, check the list, mark it ordered, then tick what came."}
       />
       {/* Tabs only when there is a second one to switch to */}
       {isDevAdmin && (
@@ -1156,7 +1403,7 @@ export default function OrderListPage() {
       )}
 
       <div style={s.tabContent}>
-        {tab === 'lists'      && <OrderListsTab canEdit={canEdit} canClose={canClose} />}
+        {tab === 'lists'      && <OrderListsTab canEdit={canEdit} canClose={canClose} isHQ={user?.role === 'DEV_ADMIN' || user?.role === 'SUPER_ADMIN'} />}
         {tab === 'categories' && isDevAdmin && <CategoriesTab />}
       </div>
     </Page>
@@ -1238,6 +1485,26 @@ const s: Record<string, React.CSSProperties> = {
   stepBtnMain:  { background: '#1D3557', borderColor: '#1D3557', color: '#fff' },
   removeBtn:    { background: 'none', border: 'none', color: '#d5dae1', cursor: 'pointer', fontSize: 14, lineHeight: 1, padding: '2px 4px', borderRadius: 4 },
   sourceBadge:  { fontSize: 12, color: '#1a7f45', background: '#edf7f0', padding: '2px 6px', borderRadius: 4, fontWeight: 500 },
+  customerBadge:{ fontSize: 12, color: '#1D3557', background: '#eef2f7', padding: '2px 6px', borderRadius: 4, fontWeight: 600 },
+  carriedBadge: { fontSize: 12, color: '#c42130', background: '#fdf2f2', padding: '2px 6px', borderRadius: 4, fontWeight: 600 },
+
+  // Order days (2026-12-20)
+  dueRow:     { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' as const, fontSize: 14, color: '#5a6472', marginBottom: 8 },
+  dateInput:  { padding: '5px 8px', borderRadius: 6, border: '1.5px solid #d3dcea', fontSize: 14, fontFamily: 'inherit' },
+  linkBtn:    { background: 'none', border: 'none', padding: 0, color: PRIMARY, fontWeight: 700, fontSize: 14, cursor: 'pointer', textDecoration: 'underline' },
+  dueBanner:  { background: '#fff', border: '1px solid #e4e7ec', borderLeft: '4px solid #c42130', borderRadius: 10, padding: '10px 14px', marginBottom: 14, display: 'flex', flexDirection: 'column' as const, gap: 8 },
+  dueLine:    { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' as const },
+  dueStore:   { fontWeight: 700, fontSize: 14, color: '#111827' },
+  dueMeta:    { fontSize: 13, color: '#5a6472', flex: 1, minWidth: 160 },
+  daysBar:    { display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' as const, background: '#f7f8fa', border: '1px solid #e4e7ec', borderRadius: 10, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: '#374151' },
+  daysBarLabel: { fontSize: 12, fontWeight: 800, color: '#1D3557', textTransform: 'uppercase' as const, letterSpacing: '.05em' },
+  daysBarItem:  { whiteSpace: 'nowrap' as const },
+  daysTable:  { display: 'flex', flexDirection: 'column' as const, gap: 2, maxHeight: '60vh', overflowY: 'auto' as const },
+  daysRow:    { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 4px', borderBottom: '1px solid #f1f3f6', flexWrap: 'wrap' as const },
+  daysStore:  { width: 180, fontWeight: 700, fontSize: 14, color: '#111827', display: 'flex', flexDirection: 'column' as const },
+  offTag:     { fontSize: 11, fontWeight: 600, color: TEXT_MUTED },
+  daysChips:  { display: 'flex', gap: 4, flexWrap: 'wrap' as const },
+  daysNext:   { flex: 1, minWidth: 110, fontSize: 13, color: '#5a6472' },
 
   // Category table
   catTable:     { background: '#fff', borderRadius: 12, border: '1px solid #e4e7ec', overflow: 'hidden' },

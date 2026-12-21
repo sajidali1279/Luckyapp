@@ -167,7 +167,7 @@ export function AppSidebar() {
   const {
     unreadCount, supportUnread, careersNewCount, requestsPendingCount, disputesPendingCount, chatUnreadCount,
     transactionsPendingCount, schedulingPendingCount, promotionsPendingCount, hotFoodPendingCount,
-    categoriesPendingCount, billingPendingCount, offerRequestsPendingCount, missingRequestsPendingCount,
+    categoriesPendingCount, billingPendingCount, offerRequestsPendingCount, missingRequestsPendingCount, orderDueCount,
   } = badges;
 
   // Pinned pages (from the command palette, Shift+Enter) and pages opened recently through it. Both are
@@ -371,7 +371,7 @@ export function AppSidebar() {
               <SidebarNavItem to="/scanned-products" icon={<Barcode size={16} />} label="Scanned products" />
               <SidebarNavItem to="/pdi-invoices" icon={<ReceiptText size={16} />} label="Invoices to PDI" />
               {(isDevAdmin || isSuperAdmin) && (
-                <SidebarNavItem to="/order-list" icon={<ShoppingCart size={16} />} label="Order list" badge={categoriesPendingCount} />
+                <SidebarNavItem to="/order-list" icon={<ShoppingCart size={16} />} label="Order list" badge={categoriesPendingCount + orderDueCount} />
               )}
               <SidebarNavItem to="/store-requests" icon={<ClipboardList size={16} />} label="Requests" badge={requestsPendingCount} />
             </SidebarMenu>

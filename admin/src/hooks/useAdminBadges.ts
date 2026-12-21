@@ -63,6 +63,7 @@ export function useAdminBadges() {
     billingPendingCount: b.billingPendingCount ?? 0,
     offerRequestsPendingCount: b.offerRequestsPendingCount ?? 0,
     missingRequestsPendingCount: b.missingRequestsPendingCount ?? 0,
+    orderDueCount: b.orderDueCount ?? 0,
   };
 }
 
@@ -85,4 +86,5 @@ export const BADGE_LABELS: Record<BadgeKey, { one: string; many: string }> = {
   supportUnread: { one: 'unread support ticket', many: 'unread support tickets' },
   offerRequestsPendingCount: { one: 'promotion request from a store', many: 'promotion requests from stores' },
   missingRequestsPendingCount: { one: 'missing person request to check', many: 'missing person requests to check' },
+  orderDueCount: { one: 'store order due today or missed', many: 'store orders due today or missed' },
 };
